@@ -1,4 +1,4 @@
-{"schema":1,"sha":"ef8f40421e596de246fe4b149408ec8f8468c111","at":"2026-12-23T03:35:28Z","files":[
+{"schema":1,"sha":"0f7cff4f25f812f9aa000296411a511da49ddc2f","at":"2026-12-23T03:54:13Z","files":[
 {"path":"src/AuthZen/AuthZen.php","report_path":"AuthZen/AuthZen.php","kind":"lines","line":[103,103],"page":{"sha":"693d5ea7a7f6c6546f2ea14cc1a25b66ecb7a769","inputs":"1719a3c83b22ef8c989741f6162547368e1fc1732a0268af4475bb688fc669df"}},
 {"path":"src/AuthZen/Models/Action.php","report_path":"AuthZen/Models/Action.php","kind":"lines","line":[14,14],"page":{"sha":"15127cddcf7bde5100df88922aa482040319b7bf","inputs":"7b3ad3f9a2c21feb02fe504291679d6bf8c32aaeb66a39ec433f6ffd544aead8"}},
 {"path":"src/AuthZen/Models/Collections/Actions.php","report_path":"AuthZen/Models/Collections/Actions.php","kind":"lines","line":[5,5],"page":{"sha":"6b05b0c9bc98adc36c0397a55ae741ee5c1a706e","inputs":"02b200b19c6d72f9e1a052cb60a738c4cdf4ea40dc3deea85931f4c8b36d33ac"}},

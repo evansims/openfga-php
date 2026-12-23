@@ -6,6 +6,7 @@ One row per recorded push to `main`, newest first. Change is against the push be
 
 | Date (UTC) | Pull request | Coverage after | Change | Files moved |
 | :--- | :--- | ---: | ---: | :--- |
+| 2026-12-23 03:54 | [#204 fix\(release\): wait for new GitHub runs and reuse SBOM builds](https://github.com/evansims/openfga-php/pull/204) | 98.0% | no change |  |
 | 2026-12-23 03:35 | [#203 chore: release 1.9.0](https://github.com/evansims/openfga-php/pull/203) | 98.0% | no change |  |
 | 2026-12-23 03:27 | [#202 chore: complete the API reference and llms.txt; make the docs checks able to fail](https://github.com/evansims/openfga-php/pull/202) | 98.0% | no change |  |
 | 2026-12-23 03:19 | [#201 fix: model calls return a Failure; never redact the live request; correct docblocks](https://github.com/evansims/openfga-php/pull/201) | 98.0% | no change | 1 removed: [src/Client.php](tree/src/Client.php.md) no change, `src/Integration/ServiceProvider.php` removed, [src/Network/RequestRedactor.php](tree/src/Network/RequestRedactor.php.md) no change and 1 more |
