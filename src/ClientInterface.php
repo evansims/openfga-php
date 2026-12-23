@@ -503,11 +503,13 @@ interface ClientInterface
     /**
      * Lists authorization models in a store with pagination.
      *
+     * A page size below 1 is refused, one above 100 asks for 100, and null leaves it to the server.
+     *
      * @param StoreInterface|string $store             The store to list models from
      * @param string|null           $continuationToken Token for pagination
-     * @param int|null              $pageSize          Maximum number of models to return (must be positive)
+     * @param int|null              $pageSize          Maximum number of models per page, from 1 to 100
      *
-     * @throws InvalidArgumentException If pageSize is not a positive integer
+     * @throws ClientThrowable If the store ID is empty or pageSize is below 1; nothing is sent
      *
      * @return FailureInterface|SuccessInterface Success contains ListAuthorizationModelsResponseInterface, Failure contains Throwable
      */
@@ -578,12 +580,11 @@ interface ClientInterface
      *
      * Pass a name to find the stores with exactly that name instead of paging through every store.
      *
-     * @param string|null       $continuationToken Token for pagination
-     * @param positive-int|null $pageSize          Maximum number of stores to return
-     * @param string|null       $name              Return only the stores with exactly this name, for example 'acme'
+     * A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
      *
-     * @throws InvalidArgumentException If pageSize is not a positive integer
-     *
+     * @param  string|null                       $continuationToken Token for pagination
+     * @param  positive-int|null                 $pageSize          Maximum number of stores per page, from 1 to 100
+     * @param  string|null                       $name              Return only the stores with exactly this name, for example 'acme'
      * @return FailureInterface|SuccessInterface Success contains ListStoresResponseInterface, Failure contains Throwable
      */
     public function listStores(
@@ -595,14 +596,13 @@ interface ClientInterface
     /**
      * Lists changes to relationship tuples in a store.
      *
-     * @param StoreInterface|string  $store             The store to list changes for
-     * @param string|null            $continuationToken Token for pagination
-     * @param positive-int|null      $pageSize          Maximum number of changes to return
-     * @param string|null            $type              Filter changes by type
-     * @param DateTimeImmutable|null $startTime         Only include changes at or after this time (inclusive)
+     * A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
      *
-     * @throws InvalidArgumentException If pageSize is not a positive integer
-     *
+     * @param  StoreInterface|string             $store             The store to list changes for
+     * @param  string|null                       $continuationToken Token for pagination
+     * @param  positive-int|null                 $pageSize          Maximum number of changes per page, from 1 to 100
+     * @param  string|null                       $type              Filter changes by type
+     * @param  DateTimeImmutable|null            $startTime         Only include changes at or after this time (inclusive)
      * @return FailureInterface|SuccessInterface Success contains ListTupleChangesResponseInterface, Failure contains Throwable
      */
     public function listTupleChanges(
@@ -630,7 +630,7 @@ interface ClientInterface
      *
      * @example List all users who can view a document
      * $userFilters = new UserTypeFilters([
-     *     new UserTypeFilter('user') // Only include direct users, not groups
+     *     new UserTypeFilter('user') // Includes users who have access through a group
      * ]);
      *
      * $result = $client->listUsers(
@@ -687,15 +687,14 @@ interface ClientInterface
     /**
      * Reads relationship tuples from a store with optional filtering and pagination.
      *
-     * @param StoreInterface|string $store             The store to read from
-     * @param ?TupleKeyInterface    $tuple             Filter tuples by this key (return all if null); a condition
-     *                                                 on it is not sent
-     * @param string|null           $continuationToken Token for pagination
-     * @param positive-int|null     $pageSize          Maximum number of tuples to return
-     * @param Consistency|null      $consistency       Override the default consistency level
+     * A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
      *
-     * @throws InvalidArgumentException If pageSize is not a positive integer
-     *
+     * @param  StoreInterface|string             $store             The store to read from
+     * @param  ?TupleKeyInterface                $tuple             Filter tuples by this key (return all if null); a condition
+     *                                                              on it is not sent
+     * @param  string|null                       $continuationToken Token for pagination
+     * @param  positive-int|null                 $pageSize          Maximum number of tuples per page, from 1 to 100
+     * @param  Consistency|null                  $consistency       Override the default consistency level
      * @return FailureInterface|SuccessInterface Success contains ReadTuplesResponseInterface, Failure contains Throwable
      */
     public function readTuples(
