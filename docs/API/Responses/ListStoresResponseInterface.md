@@ -1,6 +1,10 @@
 # ListStoresResponseInterface
 
-Interface for stores listing response objects. This interface defines the contract for responses returned when listing authorization stores in OpenFGA. The response includes a collection of stores and pagination support for handling large numbers of stores efficiently. Store listing is useful for administrative operations, allowing you to discover and manage all stores within your OpenFGA instance.
+Interface for stores listing response objects.
+
+This interface defines the contract for responses returned when listing authorization stores in OpenFGA. The response includes a collection of stores and pagination support for handling large numbers of stores efficiently.
+
+Store listing is useful for administrative operations, allowing you to discover and manage all stores within your OpenFGA instance.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -46,7 +50,9 @@ public static function fromResponse(
 ): static
 ```
 
-Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ResponseInterface.php#L44)
 
@@ -72,7 +78,9 @@ Create a response instance from an HTTP response. This method transforms a raw H
 public function getContinuationToken(): string|null
 ```
 
-Get the continuation token for pagination. Returns a token that can be used to retrieve the next page of results when the total number of stores exceeds the page size limit. If null, there are no more results to fetch.
+Get the continuation token for pagination.
+
+Returns a token that can be used to retrieve the next page of results when the total number of stores exceeds the page size limit. If null, there are no more results to fetch.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ListStoresResponseInterface.php#L44)
 
@@ -86,7 +94,9 @@ Get the continuation token for pagination. Returns a token that can be used to r
 public function getStores(): StoresInterface
 ```
 
-Get the collection of stores. Returns a type-safe collection containing the store objects from the current page of results. Each store includes its metadata such as ID, name, and timestamps.
+Get the collection of stores.
+
+Returns a type-safe collection containing the store objects from the current page of results. Each store includes its metadata such as ID, name, and timestamps.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ListStoresResponseInterface.php#L54)
 
@@ -100,7 +110,9 @@ Get the collection of stores. Returns a type-safe collection containing the stor
 public static function schema(): SchemaInterface
 ```
 
-Get the schema definition for this response. Returns the schema that defines the structure and validation rules for store listing response data, ensuring consistent parsing and validation of API responses.
+Get the schema definition for this response.
+
+Returns the schema that defines the structure and validation rules for store listing response data, ensuring consistent parsing and validation of API responses.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ListStoresResponseInterface.php#L33)
 

@@ -10,7 +10,7 @@ Enumeration types for AuthZEN requests.
 
 | Name | Description |
 |------|-------------|
-| [`EvaluationsSemantic`](./EvaluationsSemantic.md) | How an AuthZEN batch evaluation proceeds after each decision. By default every evaluation in a... |
+| [`EvaluationsSemantic`](./EvaluationsSemantic.md) | How an AuthZEN batch evaluation proceeds after each decision. |
 
 ---
 

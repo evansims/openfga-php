@@ -84,7 +84,9 @@ public static function fromResponse(
 ): OpenFGA\AuthZen\Responses\ConfigurationResponseInterface
 ```
 
-Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Responses/ConfigurationResponse.php#L63)
 

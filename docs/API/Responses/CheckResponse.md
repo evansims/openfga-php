@@ -1,6 +1,8 @@
 # CheckResponse
 
-Response containing the result of an authorization check. This response indicates whether a user has a specific relationship with an object, along with optional resolution details explaining how the decision was reached. Use this to make authorization decisions in your application.
+Response containing the result of an authorization check.
+
+This response indicates whether a user has a specific relationship with an object, along with optional resolution details explaining how the decision was reached. Use this to make authorization decisions in your application.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -65,7 +67,9 @@ public static function fromResponse(
 ): OpenFGA\Responses\CheckResponseInterface
 ```
 
-Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/CheckResponse.php#L50)
 
@@ -95,7 +99,9 @@ Create a response instance from an HTTP response. This method transforms a raw H
 public function getAllowed(): ?bool
 ```
 
-Get whether the permission check was allowed. This is the primary result of the permission check operation, indicating whether the specified user has the requested permission on the given object according to the authorization model and current relationship data.
+Get whether the permission check was allowed.
+
+This is the primary result of the permission check operation, indicating whether the specified user has the requested permission on the given object according to the authorization model and current relationship data.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/CheckResponse.php#L88)
 
@@ -109,7 +115,9 @@ Get whether the permission check was allowed. This is the primary result of the 
 public function getResolution(): ?string
 ```
 
-Get the resolution details for the permission decision. This provides additional information about how the permission decision was reached, which can be useful for understanding complex authorization logic or debugging permission issues.
+Get the resolution details for the permission decision.
+
+This provides additional information about how the permission decision was reached, which can be useful for understanding complex authorization logic or debugging permission issues.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/CheckResponse.php#L97)
 
@@ -123,7 +131,9 @@ Get the resolution details for the permission decision. This provides additional
 public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
-Get the schema definition for this response. This method returns the schema that defines the structure and validation rules for check response data, ensuring consistent parsing and validation.
+Get the schema definition for this response.
+
+This method returns the schema that defines the structure and validation rules for check response data, ensuring consistent parsing and validation.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/CheckResponse.php#L73)
 

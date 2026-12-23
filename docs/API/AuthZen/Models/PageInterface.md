@@ -1,6 +1,8 @@
 # PageInterface
 
-Represents where an AuthZEN search page sits in the full result set. A search returns its results a page at a time. Pass `getNextToken()` to the same search to fetch the next page, until `hasMore()` is false.
+Represents where an AuthZEN search page sits in the full result set.
+
+A search returns its results a page at a time. Pass `getNextToken()` to the same search to fetch the next page, until `hasMore()` is false.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -114,7 +116,18 @@ Serialize the page for JSON encoding.
 public static function schema(): SchemaInterface
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model.
+
+This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service.
+
+Each model's schema defines:
+
+- Required and optional properties
+- Data types and format constraints
+- Nested object relationships
+- Validation rules and business logic constraints
+
+The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
 

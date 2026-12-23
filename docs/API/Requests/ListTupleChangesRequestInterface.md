@@ -1,6 +1,25 @@
 # ListTupleChangesRequestInterface
 
-Interface for listing historical changes to relationship tuples. This interface defines the contract for requests that query the change history of relationship tuples within an OpenFGA store. It provides a chronological audit trail of all tuple modifications, including writes and deletes, allowing you to track how relationships have evolved over time. Tuple change history is essential for: - **Auditing**: Track who made changes and when for compliance - **Debugging**: Understand how authorization state reached its current condition - **Synchronization**: Keep external systems in sync with authorization changes - **Analytics**: Analyze access patterns and permission trends over time - **Rollback**: Understand what changes need to be reversed The operation supports: - Time-based filtering to focus on specific periods - Object type filtering to track changes for specific resource types - Pagination for handling large change histories efficiently - Chronological ordering to understand the sequence of changes Each change entry includes the tuple that was modified, the type of operation (write or delete), and the timestamp when the change occurred.
+Interface for listing historical changes to relationship tuples.
+
+This interface defines the contract for requests that query the change history of relationship tuples within an OpenFGA store. It provides a chronological audit trail of all tuple modifications, including writes and deletes, allowing you to track how relationships have evolved over time.
+
+Tuple change history is essential for:
+
+- **Auditing**: Track who made changes and when for compliance
+- **Debugging**: Understand how authorization state reached its current condition
+- **Synchronization**: Keep external systems in sync with authorization changes
+- **Analytics**: Analyze access patterns and permission trends over time
+- **Rollback**: Understand what changes need to be reversed
+
+The operation supports:
+
+- Time-based filtering to focus on specific periods
+- Object type filtering to track changes for specific resource types
+- Pagination for handling large change histories efficiently
+- Chronological ordering to understand the sequence of changes
+
+Each change entry includes the tuple that was modified, the type of operation (write or delete), and the timestamp when the change occurred.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -44,7 +63,9 @@ Interface for listing historical changes to relationship tuples. This interface 
 public function getContinuationToken(): string|null
 ```
 
-Get the continuation token for paginated results. Returns the pagination token from a previous list changes operation to continue retrieving results from where the last request left off. This enables efficient pagination through large change histories without missing or duplicating entries.
+Get the continuation token for paginated results.
+
+Returns the pagination token from a previous list changes operation to continue retrieving results from where the last request left off. This enables efficient pagination through large change histories without missing or duplicating entries.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListTupleChangesRequestInterface.php#L48)
 
@@ -58,7 +79,9 @@ Get the continuation token for paginated results. Returns the pagination token f
 public function getPageSize(): int|null
 ```
 
-Get the maximum number of changes to return per page. Specifies the page size for paginated results. This controls how many change entries are returned in a single response. Smaller page sizes reduce memory usage and latency, while larger page sizes reduce the number of API calls needed for extensive change histories.
+Get the maximum number of changes to return per page.
+
+Specifies the page size for paginated results. This controls how many change entries are returned in a single response. Smaller page sizes reduce memory usage and latency, while larger page sizes reduce the number of API calls needed for extensive change histories.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListTupleChangesRequestInterface.php#L60)
 
@@ -72,7 +95,11 @@ Get the maximum number of changes to return per page. Specifies the page size fo
 public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
 ```
 
-Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
+Build a request context for HTTP execution.
+
+Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation.
+
+The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/RequestInterface.php#L57)
 
@@ -98,7 +125,9 @@ Build a request context for HTTP execution. Transforms the request object into a
 public function getStartTime(): DateTimeImmutable|null
 ```
 
-Get the earliest time to include in the change history. Specifies the starting point for the time range of changes to retrieve. Only changes that occurred at or after this time will be included in the results. This allows you to focus on recent changes or specific time periods of interest.
+Get the earliest time to include in the change history.
+
+Specifies the starting point for the time range of changes to retrieve. Only changes that occurred at or after this time will be included in the results. This allows you to focus on recent changes or specific time periods of interest.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListTupleChangesRequestInterface.php#L72)
 
@@ -112,7 +141,9 @@ Get the earliest time to include in the change history. Specifies the starting p
 public function getStore(): string
 ```
 
-Get the store ID containing the tuple changes to list. Identifies which OpenFGA store contains the change history to query. Each store maintains its own independent change log, ensuring complete isolation of audit trails between different authorization domains.
+Get the store ID containing the tuple changes to list.
+
+Identifies which OpenFGA store contains the change history to query. Each store maintains its own independent change log, ensuring complete isolation of audit trails between different authorization domains.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListTupleChangesRequestInterface.php#L83)
 
@@ -126,7 +157,9 @@ Get the store ID containing the tuple changes to list. Identifies which OpenFGA 
 public function getType(): string|null
 ```
 
-Get the object type filter for changes. Specifies an optional filter to only include changes affecting tuples of a specific object type. This helps narrow the results to changes relevant to particular resource types, such as "document," "folder," or "organization."
+Get the object type filter for changes.
+
+Specifies an optional filter to only include changes affecting tuples of a specific object type. This helps narrow the results to changes relevant to particular resource types, such as "document," "folder," or "organization."
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListTupleChangesRequestInterface.php#L95)
 

@@ -1,6 +1,8 @@
 # DeleteStoreResponse
 
-Response confirming successful deletion of a store. This response is returned when a store has been successfully deleted from the OpenFGA service. The response contains no additional data as the store has been permanently removed.
+Response confirming successful deletion of a store.
+
+This response is returned when a store has been successfully deleted from the OpenFGA service. The response contains no additional data as the store has been permanently removed.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -44,7 +46,9 @@ public static function fromResponse(
 ): OpenFGA\Responses\DeleteStoreResponseInterface
 ```
 
-Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/DeleteStoreResponse.php#L33)
 

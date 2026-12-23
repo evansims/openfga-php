@@ -1,6 +1,10 @@
 # Leaf
 
-Represents a leaf node in authorization evaluation trees containing specific users. A Leaf is a terminal node in the authorization evaluation tree that contains a concrete set of users rather than further computation rules. It represents the final resolved users at the end of an authorization evaluation path. Use this when you need to represent the actual users that result from authorization rule evaluation, as opposed to computed or derived usersets.
+Represents a leaf node in authorization evaluation trees containing specific users.
+
+A Leaf is a terminal node in the authorization evaluation tree that contains a concrete set of users rather than further computation rules. It represents the final resolved users at the end of an authorization evaluation path.
+
+Use this when you need to represent the actual users that result from authorization rule evaluation, as opposed to computed or derived usersets.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -80,7 +84,9 @@ Create a leaf from at least one kind of content.
 public function getComputed(): ?OpenFGA\Models\ComputedInterface
 ```
 
-Get the computed userset specification for this leaf. When present, this defines a computed relationship that resolves to other usersets dynamically. This allows for indirect relationships where users are determined by following other relations.
+Get the computed userset specification for this leaf.
+
+When present, this defines a computed relationship that resolves to other usersets dynamically. This allows for indirect relationships where users are determined by following other relations.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Leaf.php#L74)
 
@@ -94,7 +100,9 @@ Get the computed userset specification for this leaf. When present, this defines
 public function getTupleToUserset(): ?OpenFGA\Models\UsersetTreeTupleToUsersetInterface
 ```
 
-Get the tuple-to-userset operation for this leaf. When present, this defines how to compute users by examining tuples and resolving them to usersets. This enables complex relationship patterns where users are derived from tuple relationships.
+Get the tuple-to-userset operation for this leaf.
+
+When present, this defines how to compute users by examining tuples and resolving them to usersets. This enables complex relationship patterns where users are derived from tuple relationships.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Leaf.php#L83)
 
@@ -108,7 +116,9 @@ Get the tuple-to-userset operation for this leaf. When present, this defines how
 public function getUsers(): ?OpenFGA\Models\Collections\UsersListInterface
 ```
 
-Get the direct list of users for this leaf node. When present, this provides an explicit list of users who have access through this leaf. This is used for direct user assignments rather than computed or derived access patterns.
+Get the direct list of users for this leaf node.
+
+When present, this provides an explicit list of users who have access through this leaf. This is used for direct user assignments rather than computed or derived access patterns.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Leaf.php#L92)
 
@@ -134,7 +144,18 @@ public function jsonSerialize(): array
 public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model.
+
+This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service.
+
+Each model's schema defines:
+
+- Required and optional properties
+- Data types and format constraints
+- Nested object relationships
+- Validation rules and business logic constraints
+
+The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Leaf.php#L58)
 

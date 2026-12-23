@@ -1,6 +1,8 @@
 # ExpandResponse
 
-Response containing the expanded userset tree for a relationship query. This response provides a hierarchical tree structure showing how a relationship is computed, including all the users, usersets, and computed relationships that contribute to the final authorization decision.
+Response containing the expanded userset tree for a relationship query.
+
+This response provides a hierarchical tree structure showing how a relationship is computed, including all the users, usersets, and computed relationships that contribute to the final authorization decision.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -63,7 +65,9 @@ public static function fromResponse(
 ): OpenFGA\Responses\ExpandResponseInterface
 ```
 
-Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ExpandResponse.php#L49)
 
@@ -93,7 +97,9 @@ Create a response instance from an HTTP response. This method transforms a raw H
 public function getTree(): ?OpenFGA\Models\UsersetTreeInterface
 ```
 
-Get the expansion tree for the queried relationship. Returns a hierarchical tree structure that represents all users and usersets that have the specified relationship with the target object. The tree shows both direct relationships and computed relationships through other relations.
+Get the expansion tree for the queried relationship.
+
+Returns a hierarchical tree structure that represents all users and usersets that have the specified relationship with the target object. The tree shows both direct relationships and computed relationships through other relations.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ExpandResponse.php#L107)
 
@@ -107,7 +113,9 @@ Get the expansion tree for the queried relationship. Returns a hierarchical tree
 public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
-Get the schema definition for this response. Returns the schema that defines the structure and validation rules for relationship expansion response data, ensuring consistent parsing and validation of API responses.
+Get the schema definition for this response.
+
+Returns the schema that defines the structure and validation rules for relationship expansion response data, ensuring consistent parsing and validation of API responses.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ExpandResponse.php#L93)
 

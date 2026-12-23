@@ -1,6 +1,8 @@
 # EvaluationItemInterface
 
-Represents one evaluation in an AuthZEN batch request. A batch request can set a subject, action, resource and context once for every evaluation, and each item sets only what differs, such as the action. Whatever an item leaves unset is taken from the request.
+Represents one evaluation in an AuthZEN batch request.
+
+A batch request can set a subject, action, resource and context once for every evaluation, and each item sets only what differs, such as the action. Whatever an item leaves unset is taken from the request.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -58,7 +60,9 @@ Get the action this evaluation asks about.
 public function getContext(): object|null
 ```
 
-Get the context this evaluation is made with. The context supplies values that conditions in your authorization model read, such as the caller's IP address.
+Get the context this evaluation is made with.
+
+The context supplies values that conditions in your authorization model read, such as the caller's IP address.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/EvaluationItemInterface.php#L43)
 
@@ -100,7 +104,9 @@ Get the subject this evaluation asks about.
 public function jsonSerialize(): array<string, mixed>|stdClass
 ```
 
-Serialize the evaluation for JSON encoding. Only the fields the item sets are written, and an item that sets nothing is written as `{}`. The context is passed to `json_encode()` as it is, as `check()` sends its context.
+Serialize the evaluation for JSON encoding.
+
+Only the fields the item sets are written, and an item that sets nothing is written as `{}`. The context is passed to `json_encode()` as it is, as `check()` sends its context.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/EvaluationItemInterface.php#L75)
 
@@ -114,7 +120,18 @@ Serialize the evaluation for JSON encoding. Only the fields the item sets are wr
 public static function schema(): SchemaInterface
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model.
+
+This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service.
+
+Each model's schema defines:
+
+- Required and optional properties
+- Data types and format constraints
+- Nested object relationships
+- Validation rules and business logic constraints
+
+The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
 

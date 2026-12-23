@@ -1,6 +1,12 @@
 # Client
 
-OpenFGA Client implementation for relationship-based access control operations. This client provides a complete implementation of the OpenFGA API, supporting all core operations including store management, authorization model configuration, relationship tuple operations, and authorization checks. The client uses PSR-7, PSR-17 and PSR-18 HTTP standards and implements the Result pattern for error handling. The client supports multiple authentication methods including OAuth 2.0 Client Credentials flow and pre-shared key authentication, with automatic token management and retry capabilities for reliable operation. A client cannot be serialized or unserialized: both always throw a LogicException, so its credentials never end up in a queue, a cache or a session. Build it where you use it.
+OpenFGA Client implementation for relationship-based access control operations.
+
+This client provides a complete implementation of the OpenFGA API, supporting all core operations including store management, authorization model configuration, relationship tuple operations, and authorization checks. The client uses PSR-7, PSR-17 and PSR-18 HTTP standards and implements the Result pattern for error handling.
+
+The client supports multiple authentication methods including OAuth 2.0 Client Credentials flow and pre-shared key authentication, with automatic token management and retry capabilities for reliable operation.
+
+A client cannot be serialized or unserialized: both always throw a LogicException, so its credentials never end up in a queue, a cache or a session. Build it where you use it.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -97,7 +103,9 @@ public function __construct(
 )
 ```
 
-Create a new OpenFGA client instance. Only the URL is required. Most applications also set the authentication, and leave the services, repositories and validator null, so the client creates its own on first use.
+Create a new OpenFGA client instance.
+
+Only the URL is required. Most applications also set the authentication, and leave the services, repositories and validator null, so the client creates its own on first use.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L222)
 
@@ -141,7 +149,9 @@ Create a new OpenFGA client instance. Only the URL is required. Most application
 public function authZen(): OpenFGA\AuthZen\AuthZenInterface
 ```
 
-Get the client's AuthZEN calls: evaluations, searches and the PDP configuration in the OpenID AuthZEN shape. Use it when a gateway or service already speaks AuthZEN, or to search for the subjects, resources or actions an access question allows. Its calls share this client's HTTP service, authentication, retries and language, and `getLastRequest()` reports their requests as for any other call. The AuthZEN endpoints must be enabled on the OpenFGA server.
+Get the client's AuthZEN calls: evaluations, searches and the PDP configuration in the OpenID AuthZEN shape.
+
+Use it when a gateway or service already speaks AuthZEN, or to search for the subjects, resources or actions an access question allows. Its calls share this client's HTTP service, authentication, retries and language, and `getLastRequest()` reports their requests as for any other call. The AuthZEN endpoints must be enabled on the OpenFGA server.
 
 **Checking access the AuthZEN way:**
 
@@ -171,7 +181,13 @@ public function batchCheck(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Performs multiple authorization checks in a single batch request. This method allows checking multiple user-object relationships simultaneously for better performance when multiple authorization decisions are needed. Each check in the batch has a correlation ID to map results back to the original requests. The server accepts at most 50 checks per request by default. An empty collection returns a Failure and sends nothing. The server refuses a batch that uses one correlation ID twice. The batch check operation supports the same features as individual checks: contextual tuples, custom contexts, and detailed error information for each check.
+Performs multiple authorization checks in a single batch request.
+
+This method allows checking multiple user-object relationships simultaneously for better performance when multiple authorization decisions are needed. Each check in the batch has a correlation ID to map results back to the original requests. The server accepts at most 50 checks per request by default.
+
+An empty collection returns a Failure and sends nothing. The server refuses a batch that uses one correlation ID twice.
+
+The batch check operation supports the same features as individual checks: contextual tuples, custom contexts, and detailed error information for each check.
 
 **Batch checking multiple permissions efficiently:**
 
@@ -239,7 +255,9 @@ public function check(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Checks if a user has a specific relationship with an object. Performs an authorization check to determine if a user has a particular relationship with an object based on the configured authorization model. This is the core operation for making authorization decisions in OpenFGA.
+Checks if a user has a specific relationship with an object.
+
+Performs an authorization check to determine if a user has a particular relationship with an object based on the configured authorization model. This is the core operation for making authorization decisions in OpenFGA.
 
 **Basic permission check:**
 
@@ -306,7 +324,9 @@ public function createAuthorizationModel(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Creates a new authorization model with the given type definitions and conditions. Authorization models define the permission structure for your application, including object types, relationships, and how permissions are computed. Models are immutable once created and identified by a unique ID.
+Creates a new authorization model with the given type definitions and conditions.
+
+Authorization models define the permission structure for your application, including object types, relationships, and how permissions are computed. Models are immutable once created and identified by a unique ID.
 
 **Creating a document authorization model with DSL (recommended):**
 
@@ -362,7 +382,11 @@ if ($result->succeeded()) {
 public function createStore(string $name): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Creates a new store with the given name. Stores provide data isolation for different applications or environments. Each store maintains its own authorization models, relationship tuples, and provides complete separation from other stores. Whitespace around the name is removed. A name that is then empty, or longer than 256 characters, returns a Failure and sends nothing.
+Creates a new store with the given name.
+
+Stores provide data isolation for different applications or environments. Each store maintains its own authorization models, relationship tuples, and provides complete separation from other stores.
+
+Whitespace around the name is removed. A name that is then empty, or longer than 256 characters, returns a Failure and sends nothing.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L446)
 
@@ -388,7 +412,9 @@ public function deleteStore(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Deletes a store. It reads the store first, so a store that does not exist returns a Failure that names its ID.
+Deletes a store.
+
+It reads the store first, so a store that does not exist returns a Failure that names its ID.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L464)
 
@@ -412,7 +438,11 @@ Deletes a store. It reads the store first, so a store that does not exist return
 public function dsl(string $dsl): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Parses a DSL string and returns an AuthorizationModel. The Domain Specific Language (DSL) provides a human-readable way to define authorization models using intuitive syntax for relationships and permissions. This method converts DSL text into a structured authorization model object. DSL over 262,144 bytes, or with more than 100 nested parentheses on a line, is rejected.
+Parses a DSL string and returns an AuthorizationModel.
+
+The Domain Specific Language (DSL) provides a human-readable way to define authorization models using intuitive syntax for relationships and permissions. This method converts DSL text into a structured authorization model object.
+
+DSL over 262,144 bytes, or with more than 100 nested parentheses on a line, is rejected.
 
 **Parse a complete authorization model from DSL:**
 
@@ -468,7 +498,13 @@ public function executeAssertions(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Runs assertions against an authorization model and reports which ones hold. Use it to test a model before you rely on it, for example in a deployment pipeline. Without `$assertions` it reads the assertions stored for the model, with one request, and runs those, so one call tests a model. Each assertion is checked with its contextual tuples and context, in batch checks of at most 50 assertions per request, so 120 assertions cost three requests. The Success holds an array with `total`, `passed`, `failed`, `success_rate` (the percentage that passed, rounded to two decimals) and `results`, keyed `assertion_0`, `assertion_1` and so on in the order of the assertions. Each result holds `assertion`, `expected`, `actual` (the server's answer, or null when it gave none), `passed` and `error`: the server's message when it could not check that assertion (its error as JSON when it gave no message), a note that the server returned no result for that assertion, or null. The server's text is cut to 8 KiB and its control characters are escaped, so a line break reads `%0A`. An assertion passes only when it has no error and `actual` equals `expected`. Test `failed === 0` to know that every assertion passed: `success_rate` is rounded, so a large suite can read 100.0 while one failed. An empty store ID returns a Failure and sends nothing. An empty `$assertions` collection, and a model with no stored assertions when `$assertions` is null, are each a ClientError::Validation Failure with its own message, and send no check. A failed read of the stored assertions, or a failed batch check, is returned as it is.
+Runs assertions against an authorization model and reports which ones hold.
+
+Use it to test a model before you rely on it, for example in a deployment pipeline. Without `$assertions` it reads the assertions stored for the model, with one request, and runs those, so one call tests a model. Each assertion is checked with its contextual tuples and context, in batch checks of at most 50 assertions per request, so 120 assertions cost three requests.
+
+The Success holds an array with `total`, `passed`, `failed`, `success_rate` (the percentage that passed, rounded to two decimals) and `results`, keyed `assertion_0`, `assertion_1` and so on in the order of the assertions. Each result holds `assertion`, `expected`, `actual` (the server's answer, or null when it gave none), `passed` and `error`: the server's message when it could not check that assertion (its error as JSON when it gave no message), a note that the server returned no result for that assertion, or null. The server's text is cut to 8 KiB and its control characters are escaped, so a line break reads `%0A`. An assertion passes only when it has no error and `actual` equals `expected`. Test `failed === 0` to know that every assertion passed: `success_rate` is rounded, so a large suite can read 100.0 while one failed.
+
+An empty store ID returns a Failure and sends nothing. An empty `$assertions` collection, and a model with no stored assertions when `$assertions` is null, are each a ClientError::Validation Failure with its own message, and send no check. A failed read of the stored assertions, or a failed batch check, is returned as it is.
 
 **Fail a deployment pipeline when a stored assertion fails:**
 
@@ -518,7 +554,9 @@ public function expand(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Expands a relationship on an object into the tree of usersets that grant it. Use it to see why a relationship holds: the tree has the users and usersets written directly on the object, and the relations the model computes it from. It goes one level deep. A userset such as 'group:finance#member' and a computed relation are named, not resolved, so expand them in turn, or use listUsers() for the users themselves.
+Expands a relationship on an object into the tree of usersets that grant it.
+
+Use it to see why a relationship holds: the tree has the users and usersets written directly on the object, and the relations the model computes it from. It goes one level deep. A userset such as 'group:finance#member' and a computed relation are named, not resolved, so expand them in turn, or use listUsers() for the users themselves.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L528)
 
@@ -549,7 +587,13 @@ public function getAssertionStatistics(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Reports which types and relations a model's stored assertions cover. Use it to find the parts of an authorization model your assertions never test. It reads the assertions stored for the model and lists the object types and relations they check, without running them; use executeAssertions() to see whether they pass. The Success holds an array with `total_assertions`, `store_id`, `model_id`, `last_updated` and `coverage_metrics`. `coverage_metrics` holds `types_covered` (such as `document`) and `relations_covered` (each `<type>#<relation>`, such as `document#viewer`), both sorted and listed once, and `coverage_percentage`: the share of the relations the model defines that the assertions check, rounded to two decimals, or 0.0 for a model that defines none. `coverage_percentage` costs a second request, to read the model. `last_updated` is always null, because OpenFGA does not report when assertions were written. A model with no stored assertions reports `total_assertions` 0 and empty lists. An empty store ID returns a Failure and sends nothing. A failed read of the assertions or of the model is returned as it is.
+Reports which types and relations a model's stored assertions cover.
+
+Use it to find the parts of an authorization model your assertions never test. It reads the assertions stored for the model and lists the object types and relations they check, without running them; use executeAssertions() to see whether they pass.
+
+The Success holds an array with `total_assertions`, `store_id`, `model_id`, `last_updated` and `coverage_metrics`. `coverage_metrics` holds `types_covered` (such as `document`) and `relations_covered` (each `<type>#<relation>`, such as `document#viewer`), both sorted and listed once, and `coverage_percentage`: the share of the relations the model defines that the assertions check, rounded to two decimals, or 0.0 for a model that defines none. `coverage_percentage` costs a second request, to read the model. `last_updated` is always null, because OpenFGA does not report when assertions were written.
+
+A model with no stored assertions reports `total_assertions` 0 and empty lists. An empty store ID returns a Failure and sends nothing. A failed read of the assertions or of the model is returned as it is.
 
 **Report how much of a model its assertions cover:**
 
@@ -625,7 +669,9 @@ Get the configured language for i18n translations.
 public function getLanguageEnum(): Language
 ```
 
-Get the configured language enum for type-safe access. Returns the Language enum representing the currently configured language, providing access to language metadata and type-safe operations.
+Get the configured language enum for type-safe access.
+
+Returns the Language enum representing the currently configured language, providing access to language metadata and type-safe operations.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L615)
 
@@ -639,7 +685,11 @@ Get the configured language enum for type-safe access. Returns the Language enum
 public function getLastRequest(): ?Psr\Http\Message\RequestInterface
 ```
 
-Retrieves the HTTP request the most recent call on the client sent. After a call that sent several requests, such as a non-transactional writeTuples() in chunks, this is the last of them. After a call that sent nothing, such as one with rejected arguments, one whose authentication failed, or dsl(), this is null; it never describes an earlier call. The returned request shows `[redacted]` in place of credential headers, so it is for inspection and not for sending again. A token request to an identity provider is never recorded here. With an HTTP service of your own, passed to the constructor as `httpService`, this and getLastResponse() rely on that service returning the same request instance from its getLastRequest() until it sends another request. Before the client's first call, both return what that service already holds.
+Retrieves the HTTP request the most recent call on the client sent.
+
+After a call that sent several requests, such as a non-transactional writeTuples() in chunks, this is the last of them. After a call that sent nothing, such as one with rejected arguments, one whose authentication failed, or dsl(), this is null; it never describes an earlier call. The returned request shows `[redacted]` in place of credential headers, so it is for inspection and not for sending again. A token request to an identity provider is never recorded here.
+
+With an HTTP service of your own, passed to the constructor as `httpService`, this and getLastResponse() rely on that service returning the same request instance from its getLastRequest() until it sends another request. Before the client's first call, both return what that service already holds.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L626)
 
@@ -657,7 +707,9 @@ Retrieves the HTTP request the most recent call on the client sent. After a call
 public function getLastResponse(): ?Psr\Http\Message\ResponseInterface
 ```
 
-Retrieves the HTTP response to the last request the most recent call on the client sent. This is the response to the request that getLastRequest() returns, so after a call that sent several requests it answers the last of them. A response with an error status, or with a body over the size limit, is still recorded. When that request got no response, for example because the connection failed, this is null. After a call that sent nothing, such as one with rejected arguments, one whose authentication failed, or dsl(), both getLastRequest() and getLastResponse() are null; they never describe an earlier call. A token request to an identity provider, and its response, are never recorded here. With an HTTP service of your own, see getLastRequest() for what this relies on.
+Retrieves the HTTP response to the last request the most recent call on the client sent.
+
+This is the response to the request that getLastRequest() returns, so after a call that sent several requests it answers the last of them. A response with an error status, or with a body over the size limit, is still recorded. When that request got no response, for example because the connection failed, this is null. After a call that sent nothing, such as one with rejected arguments, one whose authentication failed, or dsl(), both getLastRequest() and getLastResponse() are null; they never describe an earlier call. A token request to an identity provider, and its response, are never recorded here. With an HTTP service of your own, see getLastRequest() for what this relies on.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L639)
 
@@ -704,7 +756,11 @@ public function getTupleStatistics(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Counts a store's tuples by object type, relation and user type. Use it to see what a store holds at a glance, such as how many documents have readers or how many grants go to organization members rather than to individual users. It reads every tuple in the store, 100 a page, so a large store costs one request per 100 tuples; pass `$maxItems` to stop after that many tuples. The array holds `total_tuples`, and three maps of counts sorted by key: `types` by object type, `relations` by `<object type>#<relation>` and `users` by user type. A type is the text before the first ':', so 'organization:acme#member' counts as 'organization'. `complete` is true when the counts cover the whole store, and false when `$maxItems` stopped the scan first or is below 1. A page that fails fails the whole call. An empty store ID returns a Failure and sends nothing.
+Counts a store's tuples by object type, relation and user type.
+
+Use it to see what a store holds at a glance, such as how many documents have readers or how many grants go to organization members rather than to individual users. It reads every tuple in the store, 100 a page, so a large store costs one request per 100 tuples; pass `$maxItems` to stop after that many tuples.
+
+The array holds `total_tuples`, and three maps of counts sorted by key: `types` by object type, `relations` by `<object type>#<relation>` and `users` by user type. A type is the text before the first ':', so 'organization:acme#member' counts as 'organization'. `complete` is true when the counts cover the whole store, and false when `$maxItems` stopped the scan first or is below 1. A page that fails fails the whole call. An empty store ID returns a Failure and sends nothing.
 
 **Count a store's tuples, stopping after 1000:**
 
@@ -747,7 +803,9 @@ public function listAuthorizationModels(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Lists authorization models in a store with pagination. Each call returns one page, newest model first. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server. An empty store ID returns a Failure and sends nothing.
+Lists authorization models in a store with pagination.
+
+Each call returns one page, newest model first. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server. An empty store ID returns a Failure and sends nothing.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L693)
 
@@ -782,7 +840,9 @@ public function listObjects(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Lists objects that have a specific relationship with a user. The server returns at most 1,000 objects by default, with nothing to say that it left some out. Use streamedListObjects() when there can be more.
+Lists objects that have a specific relationship with a user.
+
+The server returns at most 1,000 objects by default, with nothing to say that it left some out. Use streamedListObjects() when there can be more.
 
 **List all documents a user can view:**
 
@@ -855,7 +915,11 @@ public function listStores(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Lists all stores with pagination. Pass a name to find the stores with exactly that name instead of paging through every store. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
+Lists all stores with pagination.
+
+Pass a name to find the stores with exactly that name instead of paging through every store.
+
+A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L757)
 
@@ -887,7 +951,9 @@ public function listTupleChanges(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Lists changes to relationship tuples in a store. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
+Lists changes to relationship tuples in a store.
+
+A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L780)
 
@@ -924,7 +990,9 @@ public function listUsers(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Lists users that have a specific relationship with an object. The server returns at most 1,000 users by default, with nothing to say that it left some out.
+Lists users that have a specific relationship with an object.
+
+The server returns at most 1,000 users by default, with nothing to say that it left some out.
 
 **List all users who can view a document:**
 
@@ -1029,7 +1097,9 @@ public function readTuples(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Reads relationship tuples from a store with optional filtering and pagination. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
+Reads relationship tuples from a store with optional filtering and pagination.
+
+A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L874)
 
@@ -1066,7 +1136,11 @@ public function streamedListObjects(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Streams objects that a user has a specific relationship with. Returns all objects of a given type that the specified user has a relationship with, using a streaming response for memory-efficient processing of large result sets. This is ideal for handling thousands of objects without loading them all into memory. An error status from the server, such as 401 or 500, returns a Failure before anything is iterated. While you iterate, the generator delivers each object as it arrives and then throws a NetworkException when the stream carries an error, fails while it is read, or stops sending without ending: at once when the stream reports a read timeout, otherwise after 100 empty reads in a row. Objects delivered before the exception stay valid. A line longer than 1 MiB throws a SerializationException. Dropping the generator after you started reading it, but before its end, closes the response's body.
+Streams objects that a user has a specific relationship with.
+
+Returns all objects of a given type that the specified user has a relationship with, using a streaming response for memory-efficient processing of large result sets. This is ideal for handling thousands of objects without loading them all into memory.
+
+An error status from the server, such as 401 or 500, returns a Failure before anything is iterated. While you iterate, the generator delivers each object as it arrives and then throws a NetworkException when the stream carries an error, fails while it is read, or stops sending without ending: at once when the stream reports a read timeout, otherwise after 100 empty reads in a row. Objects delivered before the exception stay valid. A line longer than 1 MiB throws a SerializationException. Dropping the generator after you started reading it, but before its end, closes the response's body.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L906)
 
@@ -1100,7 +1174,11 @@ public function tupleExists(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Checks whether a specific tuple is stored. Use it to find out whether a relationship was written directly, such as whether anne was made a reader of a document. It reads stored tuples only and does not evaluate the model, so a relationship that only follows from other tuples is not found; use check() for that. The answer costs one read, with the tuple's user, relation and object as the filter. The match is exact: a userset such as 'organization:acme#member' or a wildcard such as 'user:*' matches only a tuple written with that same user. A condition on the key is neither sent nor compared. An empty user, relation or object, or an empty store ID, returns a Failure and sends nothing.
+Checks whether a specific tuple is stored.
+
+Use it to find out whether a relationship was written directly, such as whether anne was made a reader of a document. It reads stored tuples only and does not evaluate the model, so a relationship that only follows from other tuples is not found; use check() for that.
+
+The answer costs one read, with the tuple's user, relation and object as the filter. The match is exact: a userset such as 'organization:acme#member' or a wildcard such as 'user:*' matches only a tuple written with that same user. A condition on the key is neither sent nor compared. An empty user, relation or object, or an empty store ID, returns a Failure and sends nothing.
 
 **Check whether a reader tuple was written:**
 
@@ -1141,7 +1219,9 @@ public function writeAssertions(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Replaces the assertions stored for an authorization model. To add one, read the stored assertions first and write them all. An empty collection, or an empty store ID, returns a Failure and sends nothing.
+Replaces the assertions stored for an authorization model.
+
+To add one, read the stored assertions first and write them all. An empty collection, or an empty store ID, returns a Failure and sends nothing.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Client.php#L969)
 
@@ -1180,7 +1260,17 @@ public function writeTuples(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Writes or deletes relationship tuples in a store. This method supports both transactional (all-or-nothing) and non-transactional (independent chunks) modes. In transactional mode, all operations must succeed or the entire request fails, and one call holds at most 100 writes and deletes together; a larger one returns a Failure and sends nothing. In non-transactional mode, the operations are split into chunks, and each chunk is applied or refused as a whole. The call is then a Success when the server confirmed at least one chunk, so check `isCompleteSuccess()` on the response. In non-transactional mode, a chunk is sent again only when the server answers 409, 429, or 5xx, up to `maxRetries` times (at most 10). The first retry waits `retryDelaySeconds` and each later one twice as long, unless the answer carries a readable `Retry-After`, whose wait replaces it. No wait is longer than 30 seconds. A chunk is never sent again after a connection failure, because the server may already have applied it. `maxParallelRequests` sends up to that many chunks at once only when the PSR-18 client also implements HTTPlug's `HttpAsyncClient`, such as Guzzle 7 with `php-http/guzzle7-adapter`, or Symfony's `HttplugClient` with `guzzlehttp/promises`. With any other client, chunks are sent one after another. Results are reported in chunk order either way. Without a model, the server uses the store's latest model. An empty model ID fails with ClientError::Validation and sends nothing. The server fails a write of a tuple that already exists and a delete of a tuple that does not. `onDuplicateWrites: OnDuplicateWrites::IGNORE` skips a tuple already stored with the same condition; one stored with a different condition still fails. `onMissingDeletes: OnMissingDeletes::IGNORE` skips a tuple that does not exist. Every chunk of a non-transactional write carries the same settings.
+Writes or deletes relationship tuples in a store.
+
+This method supports both transactional (all-or-nothing) and non-transactional (independent chunks) modes. In transactional mode, all operations must succeed or the entire request fails, and one call holds at most 100 writes and deletes together; a larger one returns a Failure and sends nothing. In non-transactional mode, the operations are split into chunks, and each chunk is applied or refused as a whole. The call is then a Success when the server confirmed at least one chunk, so check `isCompleteSuccess()` on the response.
+
+In non-transactional mode, a chunk is sent again only when the server answers 409, 429, or 5xx, up to `maxRetries` times (at most 10). The first retry waits `retryDelaySeconds` and each later one twice as long, unless the answer carries a readable `Retry-After`, whose wait replaces it. No wait is longer than 30 seconds. A chunk is never sent again after a connection failure, because the server may already have applied it.
+
+`maxParallelRequests` sends up to that many chunks at once only when the PSR-18 client also implements HTTPlug's `HttpAsyncClient`, such as Guzzle 7 with `php-http/guzzle7-adapter`, or Symfony's `HttplugClient` with `guzzlehttp/promises`. With any other client, chunks are sent one after another. Results are reported in chunk order either way.
+
+Without a model, the server uses the store's latest model. An empty model ID fails with ClientError::Validation and sends nothing.
+
+The server fails a write of a tuple that already exists and a delete of a tuple that does not. `onDuplicateWrites: OnDuplicateWrites::IGNORE` skips a tuple already stored with the same condition; one stored with a different condition still fails. `onMissingDeletes: OnMissingDeletes::IGNORE` skips a tuple that does not exist. Every chunk of a non-transactional write carries the same settings.
 
 **Transactional write (all-or-nothing):**
 

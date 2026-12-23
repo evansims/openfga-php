@@ -1,6 +1,8 @@
 # Resource
 
-The object an AuthZEN request asks about, such as a document, folder or repository. Create one with the type and id of an object in your authorization model, such as `new Resource('document', 'roadmap')`, to ask whether a subject may act on it. A resource search returns its results as resources too.
+The object an AuthZEN request asks about, such as a document, folder or repository.
+
+Create one with the type and id of an object in your authorization model, such as `new Resource('document', 'roadmap')`, to ask whether a subject may act on it. A resource search returns its results as resources too.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -82,7 +84,9 @@ Get the identifier of the resource within its type.
 public function getProperties(): ?array
 ```
 
-Get the attributes sent with the resource. Properties carry extra facts about the resource, such as `['owner' => 'anne']`. They are always sent as a JSON object, `{}` included.
+Get the attributes sent with the resource.
+
+Properties carry extra facts about the resource, such as `['owner' => 'anne']`. They are always sent as a JSON object, `{}` included.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/Resource.php#L80)
 
@@ -96,7 +100,9 @@ Get the attributes sent with the resource. Properties carry extra facts about th
 public function getType(): string
 ```
 
-Get the type of the resource. The type is one of the types in your authorization model.
+Get the type of the resource.
+
+The type is one of the types in your authorization model.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/Resource.php#L91)
 
@@ -110,7 +116,9 @@ Get the type of the resource. The type is one of the types in your authorization
 public function jsonSerialize(): array
 ```
 
-Serialize the resource for JSON encoding. The resource is written as its type and id and, when they are set, its properties, which are always written as a JSON object.
+Serialize the resource for JSON encoding.
+
+The resource is written as its type and id and, when they are set, its properties, which are always written as a JSON object.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/Resource.php#L102)
 
@@ -124,7 +132,18 @@ Serialize the resource for JSON encoding. The resource is written as its type an
 public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model.
+
+This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service.
+
+Each model's schema defines:
+
+- Required and optional properties
+- Data types and format constraints
+- Nested object relationships
+- Validation rules and business logic constraints
+
+The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/Resource.php#L51)
 

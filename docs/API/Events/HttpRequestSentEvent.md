@@ -1,6 +1,8 @@
 # HttpRequestSentEvent
 
-Event fired when an HTTP request is sent to the OpenFGA API. This event contains the outgoing request details for telemetry and debugging. It never carries credentials: both the request and the payload show the values of the Authorization, Proxy-Authorization and Cookie headers as '[redacted]'.
+Event fired when an HTTP request is sent to the OpenFGA API.
+
+This event contains the outgoing request details for telemetry and debugging. It never carries credentials: both the request and the payload show the values of the Authorization, Proxy-Authorization and Cookie headers as '[redacted]'.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>

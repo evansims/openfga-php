@@ -1,6 +1,8 @@
 # EvaluationsRequest
 
-Request for a batch of AuthZEN access evaluations that share defaults. The request is sent to `POST /stores/{store_id}/access/v1/evaluations`. The defaults are sent once, each evaluation with only what it sets, and the semantic, when given, as `options.evaluations_semantic`. A model ID, when given, is sent as the `Openfga-Authorization-Model-Id` header.
+Request for a batch of AuthZEN access evaluations that share defaults.
+
+The request is sent to `POST /stores/{store_id}/access/v1/evaluations`. The defaults are sent once, each evaluation with only what it sets, and the semantic, when given, as `options.evaluations_semantic`. A model ID, when given, is sent as the `Openfga-Authorization-Model-Id` header.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -113,7 +115,9 @@ Get the values for conditions in your model.
 public function getEvaluations(): OpenFGA\AuthZen\Models\Collections\EvaluationItemsInterface
 ```
 
-Get the evaluations to run. Each evaluation sets only what differs from the request, and the results come back in the same order.
+Get the evaluations to run.
+
+Each evaluation sets only what differs from the request, and the results come back in the same order.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Requests/EvaluationsRequest.php#L107)
 
@@ -127,7 +131,9 @@ Get the evaluations to run. Each evaluation sets only what differs from the requ
 public function getModel(): ?string
 ```
 
-Get the authorization model the request is pinned to. The model ID is sent as the `Openfga-Authorization-Model-Id` header.
+Get the authorization model the request is pinned to.
+
+The model ID is sent as the `Openfga-Authorization-Model-Id` header.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Requests/EvaluationsRequest.php#L118)
 
@@ -141,7 +147,11 @@ Get the authorization model the request is pinned to. The model ID is sent as th
 public function getRequest(Psr\Http\Message\StreamFactoryInterface $streamFactory): OpenFGA\Network\RequestContext
 ```
 
-Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
+Build a request context for HTTP execution.
+
+Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation.
+
+The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Requests/EvaluationsRequest.php#L131)
 

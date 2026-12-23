@@ -1,6 +1,8 @@
 # BatchTupleOperation
 
-Represents a batch tuple operation containing both writes and deletes. This model organizes tuple operations for batch processing, allowing you to specify both tuples to write and tuples to delete in a single operation. The batch processor will automatically chunk these operations to respect API limits while maintaining the grouping of related changes.
+Represents a batch tuple operation containing both writes and deletes.
+
+This model organizes tuple operations for batch processing, allowing you to specify both tuples to write and tuples to delete in a single operation. The batch processor will automatically chunk these operations to respect API limits while maintaining the grouping of related changes.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -73,7 +75,9 @@ Create a new batch tuple operation.
 public function chunk(int $chunkSize = 100): array
 ```
 
-Split this operation into smaller chunks that respect API limits. If the operation doesn't require chunking, returns an array containing only this operation. Otherwise, splits the writes and deletes across multiple operations to stay within the specified chunk size.
+Split this operation into smaller chunks that respect API limits.
+
+If the operation doesn't require chunking, returns an array containing only this operation. Otherwise, splits the writes and deletes across multiple operations to stay within the specified chunk size.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperation.php#L71)
 

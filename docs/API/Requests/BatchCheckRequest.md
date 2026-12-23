@@ -1,6 +1,8 @@
 # BatchCheckRequest
 
-Request for performing multiple authorization checks in a single batch. This request allows checking multiple user-object relationships simultaneously for better performance when multiple authorization decisions are needed. Each check in the batch has a correlation ID to map results back to the original requests.
+Request for performing multiple authorization checks in a single batch.
+
+This request allows checking multiple user-object relationships simultaneously for better performance when multiple authorization decisions are needed. Each check in the batch has a correlation ID to map results back to the original requests.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -72,7 +74,9 @@ public function __construct(
 public function getChecks(): OpenFGA\Models\Collections\BatchCheckItemsInterface
 ```
 
-Get the collection of checks to perform in this batch. Each item contains a tuple key to check and a correlation ID to map the result back to this specific check.
+Get the collection of checks to perform in this batch.
+
+Each item contains a tuple key to check and a correlation ID to map the result back to this specific check.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/BatchCheckRequest.php#L69)
 
@@ -86,7 +90,9 @@ Get the collection of checks to perform in this batch. Each item contains a tupl
 public function getConsistency(): ?OpenFGA\Models\Enums\Consistency
 ```
 
-Get the consistency level for every check in this batch. Use Consistency::HIGHER_CONSISTENCY when the checks must see tuples you just wrote, or Consistency::MINIMIZE_LATENCY when speed matters more than freshness.
+Get the consistency level for every check in this batch.
+
+Use Consistency::HIGHER_CONSISTENCY when the checks must see tuples you just wrote, or Consistency::MINIMIZE_LATENCY when speed matters more than freshness.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/BatchCheckRequest.php#L78)
 
@@ -100,7 +106,9 @@ Get the consistency level for every check in this batch. Use Consistency::HIGHER
 public function getModel(): ?string
 ```
 
-Get the authorization model ID every check in this batch is evaluated against. Pin a model ID for results that stay the same while the model changes, or leave it null to have the server use the store's latest model.
+Get the authorization model ID every check in this batch is evaluated against.
+
+Pin a model ID for results that stay the same while the model changes, or leave it null to have the server use the store's latest model.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/BatchCheckRequest.php#L87)
 
@@ -114,7 +122,11 @@ Get the authorization model ID every check in this batch is evaluated against. P
 public function getRequest(Psr\Http\Message\StreamFactoryInterface $streamFactory): OpenFGA\Network\RequestContext
 ```
 
-Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
+Build a request context for HTTP execution.
+
+Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation.
+
+The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/BatchCheckRequest.php#L96)
 

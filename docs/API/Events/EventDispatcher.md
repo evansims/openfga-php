@@ -1,6 +1,8 @@
 # EventDispatcher
 
-Simple event dispatcher implementation. Manages event listeners and dispatches events to registered handlers. Supports event propagation control for stoppable events.
+Simple event dispatcher implementation.
+
+Manages event listeners and dispatches events to registered handlers. Supports event propagation control for stoppable events.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -63,7 +65,9 @@ Register an event listener for a specific event type.
 public function dispatch(OpenFGA\Events\EventInterface $event): void
 ```
 
-Dispatch an event to all registered listeners. Calls all listeners registered for the given event's type. If an event is stoppable and a listener stops propagation, remaining listeners will not be called.
+Dispatch an event to all registered listeners.
+
+Calls all listeners registered for the given event's type. If an event is stoppable and a listener stops propagation, remaining listeners will not be called.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Events/EventDispatcher.php#L41)
 

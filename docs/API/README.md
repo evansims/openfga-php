@@ -28,20 +28,20 @@ The client, the DSL transformer, and the language and message enums, with links 
 
 | Name | Description |
 |------|-------------|
-| [`ClientInterface`](./ClientInterface.md) | OpenFGA Client Interface for relationship-based access control operations. This interface defines... |
-| [`TransformerInterface`](./TransformerInterface.md) | OpenFGA DSL Transformer Interface for authorization model conversions. This interface defines... |
+| [`ClientInterface`](./ClientInterface.md) | OpenFGA Client Interface for relationship-based access control operations. |
+| [`TransformerInterface`](./TransformerInterface.md) | OpenFGA DSL Transformer Interface for authorization model conversions. |
 
 ## Classes
 
 | Name | Description |
 |------|-------------|
-| [`Client`](./Client.md) | OpenFGA Client implementation for relationship-based access control operations. This client... |
-| [`Transformer`](./Transformer.md) | OpenFGA DSL Transformer implementation for authorization model conversions. This class provides... |
+| [`Client`](./Client.md) | OpenFGA Client implementation for relationship-based access control operations. |
+| [`Transformer`](./Transformer.md) | OpenFGA DSL Transformer implementation for authorization model conversions. |
 
 ## Enumerations
 
 | Name | Description |
 |------|-------------|
-| [`Language`](./Language.md) | Supported languages for OpenFGA SDK internationalization. This enum represents all available... |
-| [`Messages`](./Messages.md) | Centralized message keys for all exception messages in the OpenFGA PHP SDK. This enum provides... |
+| [`Language`](./Language.md) | Supported languages for OpenFGA SDK internationalization. |
+| [`Messages`](./Messages.md) | Centralized message keys for all exception messages in the OpenFGA PHP SDK. |
 

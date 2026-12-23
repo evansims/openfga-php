@@ -1,6 +1,8 @@
 # BatchTupleResult
 
-Represents the result of a batch tuple operation. This model tracks the results of processing a batch of tuple operations, including successful chunks, failed chunks, and overall statistics. It provides methods to analyze the success rate and retrieve details about any failures that occurred during processing.
+Represents the result of a batch tuple operation.
+
+This model tracks the results of processing a batch of tuple operations, including successful chunks, failed chunks, and overall statistics. It provides methods to analyze the success rate and retrieve details about any failures that occurred during processing.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -269,7 +271,9 @@ Get the JSON schema for this model.
 public function throwOnFailure(): void
 ```
 
-Throw an exception if any chunks failed. If there were failures, throws the first error that occurred. This is useful for treating partial failures as complete failures when strict error handling is required.
+Throw an exception if any chunks failed.
+
+If there were failures, throws the first error that occurred. This is useful for treating partial failures as complete failures when strict error handling is required.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleResult.php#L205)
 

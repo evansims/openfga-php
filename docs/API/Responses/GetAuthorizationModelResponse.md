@@ -1,6 +1,8 @@
 # GetAuthorizationModelResponse
 
-Response containing a specific authorization model from the store. This response provides the complete authorization model including type definitions, relationships, and conditions. Use this to retrieve and examine the authorization schema that defines how permissions work in your application.
+Response containing a specific authorization model from the store.
+
+This response provides the complete authorization model including type definitions, relationships, and conditions. Use this to retrieve and examine the authorization schema that defines how permissions work in your application.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -63,7 +65,9 @@ public static function fromResponse(
 ): OpenFGA\Responses\GetAuthorizationModelResponseInterface
 ```
 
-Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/GetAuthorizationModelResponse.php#L49)
 
@@ -93,7 +97,9 @@ Create a response instance from an HTTP response. This method transforms a raw H
 public function getModel(): ?OpenFGA\Models\AuthorizationModelInterface
 ```
 
-Get the retrieved authorization model. Returns the complete authorization model including its type definitions, schema version, and any conditions. The model defines the relationship types and permission logic that govern authorization decisions within the store.
+Get the retrieved authorization model.
+
+Returns the complete authorization model including its type definitions, schema version, and any conditions. The model defines the relationship types and permission logic that govern authorization decisions within the store.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/GetAuthorizationModelResponse.php#L89)
 
@@ -107,7 +113,9 @@ Get the retrieved authorization model. Returns the complete authorization model 
 public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
-Get the schema definition for this response. Returns the schema that defines the structure and validation rules for authorization model response data, ensuring consistent parsing and validation of API responses.
+Get the schema definition for this response.
+
+Returns the schema that defines the structure and validation rules for authorization model response data, ensuring consistent parsing and validation of API responses.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/GetAuthorizationModelResponse.php#L75)
 

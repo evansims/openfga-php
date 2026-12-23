@@ -1,6 +1,8 @@
 # BatchCheckResponse
 
-Response containing the results of a batch authorization check. This response contains a map of correlation IDs to check results, allowing you to match each result back to the original check request using the correlation ID that was provided in the batch request.
+Response containing the results of a batch authorization check.
+
+This response contains a map of correlation IDs to check results, allowing you to match each result back to the original check request using the correlation ID that was provided in the batch request.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -64,7 +66,9 @@ public static function fromResponse(
 ): static
 ```
 
-Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/BatchCheckResponse.php#L51)
 
@@ -94,7 +98,9 @@ Create a response instance from an HTTP response. This method transforms a raw H
 public function getResult(): array
 ```
 
-Get the results map from correlation IDs to check results. Each key in the map is a correlation ID from the original request, and each value is the result of that specific check. PHP turns a correlation ID that is a decimal integer, such as '42', into an int key. Reading `$result['42']` still finds it, but cast the key to a string when you loop over the map.
+Get the results map from correlation IDs to check results.
+
+Each key in the map is a correlation ID from the original request, and each value is the result of that specific check. PHP turns a correlation ID that is a decimal integer, such as '42', into an int key. Reading `$result['42']` still finds it, but cast the key to a string when you loop over the map.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/BatchCheckResponse.php#L101)
 
@@ -108,7 +114,9 @@ Get the results map from correlation IDs to check results. Each key in the map i
 public function getResultForCorrelationId(string $correlationId): ?OpenFGA\Models\BatchCheckSingleResultInterface
 ```
 
-Get the result for a specific correlation ID. Returns the check result for the given correlation ID, or null if no result exists for that ID.
+Get the result for a specific correlation ID.
+
+Returns the check result for the given correlation ID, or null if no result exists for that ID.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/BatchCheckResponse.php#L110)
 

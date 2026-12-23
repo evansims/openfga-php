@@ -1,6 +1,8 @@
 # Page
 
-The paging details an AuthZEN search returns with its results. An empty next token means there are no more results. The SDK does not fetch further pages for you: pass the next token to the same search when you want the next page.
+The paging details an AuthZEN search returns with its results.
+
+An empty next token means there are no more results. The SDK does not fetch further pages for you: pass the next token to the same search when you want the next page.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -139,7 +141,18 @@ Serialize the page for JSON encoding.
 public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model.
+
+This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service.
+
+Each model's schema defines:
+
+- Required and optional properties
+- Data types and format constraints
+- Nested object relationships
+- Validation rules and business logic constraints
+
+The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/Page.php#L47)
 

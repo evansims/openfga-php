@@ -1,6 +1,8 @@
 # ActionSearchResponse
 
-The actions an AuthZEN action search found, decoded from the server's response. A response without results reads as no results, and one without a page as unpaged.
+The actions an AuthZEN action search found, decoded from the server's response.
+
+A response without results reads as no results, and one without a page as unpaged.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -63,7 +65,9 @@ public static function fromResponse(
 ): OpenFGA\AuthZen\Responses\ActionSearchResponseInterface
 ```
 
-Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Responses/ActionSearchResponse.php#L58)
 
@@ -107,7 +111,9 @@ Get the paging details of this page.
 public function getResults(): OpenFGA\AuthZen\Models\Collections\ActionsInterface
 ```
 
-Get the actions in this page. The searched subject may perform each action on the searched resource.
+Get the actions in this page.
+
+The searched subject may perform each action on the searched resource.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Responses/ActionSearchResponse.php#L114)
 

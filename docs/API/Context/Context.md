@@ -1,6 +1,12 @@
 # Context
 
-Ambient Context Manager. Provides Python-style context management for PHP, allowing functions to access shared context without explicit parameter passing. This enables a more ergonomic API where client, store, and model can be set once and used implicitly by helper functions. Contexts support inheritance - child contexts automatically inherit values from their parent context unless explicitly overridden. This allows for flexible nesting where you can override just the pieces you need. Each Fiber keeps its own context, so concurrent Fibers never read or replace each other's client, store or model. A Fiber that has not entered a context of its own reads the context of the code outside any Fiber. A Fiber started inside another Fiber's context does not inherit that context. Runtimes whose coroutines are not Fibers share one context, so pass the client, store and model to the helpers explicitly there.
+Ambient Context Manager.
+
+Provides Python-style context management for PHP, allowing functions to access shared context without explicit parameter passing. This enables a more ergonomic API where client, store, and model can be set once and used implicitly by helper functions.
+
+Contexts support inheritance - child contexts automatically inherit values from their parent context unless explicitly overridden. This allows for flexible nesting where you can override just the pieces you need.
+
+Each Fiber keeps its own context, so concurrent Fibers never read or replace each other's client, store or model. A Fiber that has not entered a context of its own reads the context of the code outside any Fiber. A Fiber started inside another Fiber's context does not inherit that context. Runtimes whose coroutines are not Fibers share one context, so pass the client, store and model to the helpers explicitly there.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -152,7 +158,11 @@ public static function with(
 ): mixed
 ```
 
-Execute a callable within a new ambient context. An inner context that sets a different store (compared by ID) and no model does not inherit the outer model, so the server uses that store's latest model. Inside a context that sets a model, passing `null` as a helper's model does not select the store's latest model; pass the model ID explicitly.
+Execute a callable within a new ambient context.
+
+An inner context that sets a different store (compared by ID) and no model does not inherit the outer model, so the server uses that store's latest model.
+
+Inside a context that sets a model, passing `null` as a helper's model does not select the store's latest model; pass the model ID explicitly.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Context/Context.php#L159)
 

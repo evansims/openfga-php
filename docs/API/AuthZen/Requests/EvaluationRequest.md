@@ -1,6 +1,8 @@
 # EvaluationRequest
 
-Request for an AuthZEN access evaluation: may this subject perform this action on this resource? The request is sent to `POST /stores/{store_id}/access/v1/evaluation`. A model ID, when given, is sent as the `Openfga-Authorization-Model-Id` header.
+Request for an AuthZEN access evaluation: may this subject perform this action on this resource?
+
+The request is sent to `POST /stores/{store_id}/access/v1/evaluation`. A model ID, when given, is sent as the `Openfga-Authorization-Model-Id` header.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -107,7 +109,9 @@ Get the values for conditions in your model.
 public function getModel(): ?string
 ```
 
-Get the authorization model the evaluation is pinned to. The model ID is sent as the `Openfga-Authorization-Model-Id` header.
+Get the authorization model the evaluation is pinned to.
+
+The model ID is sent as the `Openfga-Authorization-Model-Id` header.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Requests/EvaluationRequest.php#L97)
 
@@ -121,7 +125,11 @@ Get the authorization model the evaluation is pinned to. The model ID is sent as
 public function getRequest(Psr\Http\Message\StreamFactoryInterface $streamFactory): OpenFGA\Network\RequestContext
 ```
 
-Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
+Build a request context for HTTP execution.
+
+Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation.
+
+The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Requests/EvaluationRequest.php#L110)
 

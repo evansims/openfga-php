@@ -1,6 +1,8 @@
 # EvaluationsResponse
 
-The answers to a batch of AuthZEN access evaluations, decoded from the server's response. A response without evaluations reads as no results.
+The answers to a batch of AuthZEN access evaluations, decoded from the server's response.
+
+A response without evaluations reads as no results.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -61,7 +63,9 @@ public static function fromResponse(
 ): OpenFGA\AuthZen\Responses\EvaluationsResponseInterface
 ```
 
-Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Responses/EvaluationsResponse.php#L56)
 

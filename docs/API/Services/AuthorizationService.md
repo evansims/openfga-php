@@ -1,6 +1,10 @@
 # AuthorizationService
 
-Service implementation for authorization operations. This service handles all authorization-related queries including permission checks, relationship expansions, and object/user listing. It delegates HTTP communication to the HttpServiceInterface and uses the Result pattern for consistent error handling. The service supports various consistency levels and contextual tuple evaluation for dynamic authorization scenarios. All operations are performed against a specific store and authorization model.
+Service implementation for authorization operations.
+
+This service handles all authorization-related queries including permission checks, relationship expansions, and object/user listing. It delegates HTTP communication to the HttpServiceInterface and uses the Result pattern for consistent error handling.
+
+The service supports various consistency levels and contextual tuple evaluation for dynamic authorization scenarios. All operations are performed against a specific store and authorization model.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -65,7 +69,9 @@ public function batchCheck(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Performs multiple authorization checks in a single batch request. This method allows checking multiple user-object relationships simultaneously for better performance when multiple authorization decisions are needed. Each check in the batch has a correlation ID to map results back to the original requests.
+Performs multiple authorization checks in a single batch request.
+
+This method allows checking multiple user-object relationships simultaneously for better performance when multiple authorization decisions are needed. Each check in the batch has a correlation ID to map results back to the original requests.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AuthorizationService.php#L59)
 
@@ -100,7 +106,9 @@ public function check(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Checks if a user has a specific relationship with an object. This method verifies whether the specified user has the given relationship (like 'reader', 'writer', or 'owner') with the target object. It's the core operation for making authorization decisions in your application.
+Checks if a user has a specific relationship with an object.
+
+This method verifies whether the specified user has the given relationship (like 'reader', 'writer', or 'owner') with the target object. It's the core operation for making authorization decisions in your application.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AuthorizationService.php#L92)
 
@@ -136,7 +144,9 @@ public function expand(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Expands a relationship on an object into the tree of usersets that grant it. Use it to see why a relationship holds: the tree has the users and usersets written directly on the object, and the relations the model computes it from. It goes one level deep. A userset such as 'group:finance#member' and a computed relation are named, not resolved, so expand them in turn, or use listUsers() for the users themselves.
+Expands a relationship on an object into the tree of usersets that grant it.
+
+Use it to see why a relationship holds: the tree has the users and usersets written directly on the object, and the relations the model computes it from. It goes one level deep. A userset such as 'group:finance#member' and a computed relation are named, not resolved, so expand them in turn, or use listUsers() for the users themselves.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AuthorizationService.php#L131)
 
@@ -173,7 +183,9 @@ public function listObjects(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Lists objects that have a specific relationship with a user. This method finds the objects of a given type that the specified user has a particular relationship with. It's useful for building filtered lists based on user permissions (for example "show the documents the user can read"). The server returns at most 1,000 objects by default, with nothing to say that it left some out; use streamedListObjects() when there can be more.
+Lists objects that have a specific relationship with a user.
+
+This method finds the objects of a given type that the specified user has a particular relationship with. It's useful for building filtered lists based on user permissions (for example "show the documents the user can read"). The server returns at most 1,000 objects by default, with nothing to say that it left some out; use streamedListObjects() when there can be more.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AuthorizationService.php#L166)
 
@@ -213,7 +225,11 @@ public function listUsers(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Lists users that have a specific relationship with an object. This method finds the users, or the groups, that have a particular relationship with a specific object. It's useful for auditing access or building user interfaces that show who has permissions. The server returns at most 1,000 users by default, with nothing to say that it left some out. OpenFGA v1.23.1 accepts exactly one user filter per request, so make one call for each type of user.
+Lists users that have a specific relationship with an object.
+
+This method finds the users, or the groups, that have a particular relationship with a specific object. It's useful for auditing access or building user interfaces that show who has permissions. The server returns at most 1,000 users by default, with nothing to say that it left some out.
+
+OpenFGA v1.23.1 accepts exactly one user filter per request, so make one call for each type of user.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AuthorizationService.php#L207)
 
@@ -253,7 +269,9 @@ public function streamedListObjects(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Lists objects that a user has a specific relationship with using streaming. This method finds all objects of a given type where the specified user has the requested relationship, returning results as a stream for efficient processing of large datasets. The streaming approach is memory-efficient for large result sets.
+Lists objects that a user has a specific relationship with using streaming.
+
+This method finds all objects of a given type where the specified user has the requested relationship, returning results as a stream for efficient processing of large datasets. The streaming approach is memory-efficient for large result sets.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/AuthorizationService.php#L248)
 

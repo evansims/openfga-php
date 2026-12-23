@@ -1,6 +1,8 @@
 # EventDispatcherInterface
 
-Event dispatcher interface for handling domain events. The event dispatcher decouples event publishers from subscribers, allowing for flexible event handling and observability without tight coupling between business logic and infrastructure concerns.
+Event dispatcher interface for handling domain events.
+
+The event dispatcher decouples event publishers from subscribers, allowing for flexible event handling and observability without tight coupling between business logic and infrastructure concerns.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -58,7 +60,9 @@ Register an event listener for a specific event type.
 public function dispatch(EventInterface $event): void
 ```
 
-Dispatch an event to all registered listeners. Calls all listeners registered for the given event's type. If an event is stoppable and a listener stops propagation, remaining listeners will not be called.
+Dispatch an event to all registered listeners.
+
+Calls all listeners registered for the given event's type. If an event is stoppable and a listener stops propagation, remaining listeners will not be called.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Events/EventDispatcherInterface.php#L33)
 

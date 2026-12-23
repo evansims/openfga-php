@@ -1,6 +1,8 @@
 # ListStoresRequest
 
-Request for listing all available stores with pagination support. This request retrieves a paginated list of stores accessible to the authenticated user or application. It's useful for store selection interfaces, administrative dashboards, and multi-tenant applications.
+Request for listing all available stores with pagination support.
+
+This request retrieves a paginated list of stores accessible to the authenticated user or application. It's useful for store selection interfaces, administrative dashboards, and multi-tenant applications.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -68,7 +70,9 @@ Create a new stores listing request.
 public function getContinuationToken(): ?string
 ```
 
-Get the continuation token for paginated results. Returns the pagination token from a previous list stores operation to continue retrieving results from where the last request left off. This enables efficient pagination through large numbers of stores without missing or duplicating entries.
+Get the continuation token for paginated results.
+
+Returns the pagination token from a previous list stores operation to continue retrieving results from where the last request left off. This enables efficient pagination through large numbers of stores without missing or duplicating entries.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListStoresRequest.php#L53)
 
@@ -82,7 +86,9 @@ Get the continuation token for paginated results. Returns the pagination token f
 public function getName(): ?string
 ```
 
-Get the store name to filter by. When set, the server returns only the stores with exactly this name, which saves paging through every store to find one. An empty string is sent as an empty filter rather than dropped.
+Get the store name to filter by.
+
+When set, the server returns only the stores with exactly this name, which saves paging through every store to find one. An empty string is sent as an empty filter rather than dropped.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListStoresRequest.php#L62)
 
@@ -96,7 +102,9 @@ Get the store name to filter by. When set, the server returns only the stores wi
 public function getPageSize(): ?int
 ```
 
-Get the maximum number of stores to return per page. Specifies the page size for paginated results. This controls how many stores are returned in a single response. Smaller page sizes reduce memory usage and latency, while larger page sizes reduce the number of API calls needed to retrieve all stores.
+Get the maximum number of stores to return per page.
+
+Specifies the page size for paginated results. This controls how many stores are returned in a single response. Smaller page sizes reduce memory usage and latency, while larger page sizes reduce the number of API calls needed to retrieve all stores.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListStoresRequest.php#L71)
 
@@ -110,7 +118,11 @@ Get the maximum number of stores to return per page. Specifies the page size for
 public function getRequest(Psr\Http\Message\StreamFactoryInterface $streamFactory): OpenFGA\Network\RequestContext
 ```
 
-Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
+Build a request context for HTTP execution.
+
+Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation.
+
+The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/ListStoresRequest.php#L80)
 

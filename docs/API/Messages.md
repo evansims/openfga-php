@@ -1,6 +1,10 @@
 # Messages
 
-Centralized message keys for all exception messages in the OpenFGA PHP SDK. This enum provides type-safe access to all translatable message keys used throughout the library for exceptions, error messages, and user-facing text. Messages are organized by category and support parameter substitution for dynamic content through the translation system. All message keys map to translations in the translation files located in the translations/ directory, supporting multiple locales for internationalization.
+Centralized message keys for all exception messages in the OpenFGA PHP SDK.
+
+This enum provides type-safe access to all translatable message keys used throughout the library for exceptions, error messages, and user-facing text. Messages are organized by category and support parameter substitution for dynamic content through the translation system.
+
+All message keys map to translations in the translation files located in the translations/ directory, supporting multiple locales for internationalization.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>

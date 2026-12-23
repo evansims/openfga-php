@@ -1,6 +1,8 @@
 # ContextInterface
 
-Manages ambient context for OpenFGA operations. This interface provides a way to manage and access contextual information (client, store, and model) throughout the execution of OpenFGA operations. It implements a stack-based context system that allows nested contexts. Each Fiber keeps its own stack, so concurrent Fibers never see each other's contexts; a Fiber that has not entered a context reads the one outside any Fiber.
+Manages ambient context for OpenFGA operations.
+
+This interface provides a way to manage and access contextual information (client, store, and model) throughout the execution of OpenFGA operations. It implements a stack-based context system that allows nested contexts. Each Fiber keeps its own stack, so concurrent Fibers never see each other's contexts; a Fiber that has not entered a context reads the one outside any Fiber.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -147,7 +149,11 @@ public static function with(
 ): T
 ```
 
-Execute a callable within a new ambient context. An inner context that sets a different store (compared by ID) and no model does not inherit the outer model, so the server uses that store's latest model. Inside a context that sets a model, passing `null` as a helper's model does not select the store's latest model; pass the model ID explicitly.
+Execute a callable within a new ambient context.
+
+An inner context that sets a different store (compared by ID) and no model does not inherit the outer model, so the server uses that store's latest model.
+
+Inside a context that sets a model, passing `null` as a helper's model does not select the store's latest model; pass the model ID explicitly.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Context/ContextInterface.php#L94)
 

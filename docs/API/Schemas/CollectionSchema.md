@@ -1,6 +1,8 @@
 # CollectionSchema
 
-Schema definition specifically for validating and transforming collection data structures. This specialized schema handles arrays of objects, providing validation rules for collections while ensuring each item conforms to the specified item type. It supports wrapper keys for nested collection data and optional item requirements.
+Schema definition specifically for validating and transforming collection data structures.
+
+This specialized schema handles arrays of objects, providing validation rules for collections while ensuring each item conforms to the specified item type. It supports wrapper keys for nested collection data and optional item requirements.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -76,7 +78,9 @@ Create a new collection schema definition.
 public function getClassName(): string
 ```
 
-Get the fully qualified class name this schema defines. This method returns the class name that this schema describes, which is used during validation and object instantiation to ensure the correct model class is created.
+Get the fully qualified class name this schema defines.
+
+This method returns the class name that this schema describes, which is used during validation and object instantiation to ensure the correct model class is created.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/CollectionSchema.php#L56)
 
@@ -109,7 +113,9 @@ Get the type of each item in the collection.
 public function getProperties(): array
 ```
 
-Get all properties defined in this schema. This method returns a comprehensive collection of all properties that make up this schema, including their validation rules, types, and default values. Each property defines how a specific field should be validated and processed.
+Get all properties defined in this schema.
+
+This method returns a comprehensive collection of all properties that make up this schema, including their validation rules, types, and default values. Each property defines how a specific field should be validated and processed.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/CollectionSchema.php#L74)
 
@@ -123,7 +129,9 @@ Get all properties defined in this schema. This method returns a comprehensive c
 public function getProperty(string $name): ?OpenFGA\Schemas\SchemaProperty
 ```
 
-Get a specific property definition by name. This method retrieves the schema definition for a particular property, allowing you to access its validation rules, type information, and other metadata for individual fields.
+Get a specific property definition by name.
+
+This method retrieves the schema definition for a particular property, allowing you to access its validation rules, type information, and other metadata for individual fields.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/CollectionSchema.php#L84)
 
@@ -143,7 +151,9 @@ Get a specific property definition by name. This method retrieves the schema def
 public function getWrapperKey(): ?string
 ```
 
-Get the wrapper key for the collection data if any. Some collections expect data wrapped in a specific key (for example, Usersets uses 'child').
+Get the wrapper key for the collection data if any.
+
+Some collections expect data wrapped in a specific key (for example, Usersets uses 'child').
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/CollectionSchema.php#L94)
 

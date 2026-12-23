@@ -1,6 +1,8 @@
 # AuthZen
 
-The client's AuthZEN calls, sent through the client's own HTTP service and schema validator. Get it from `$client->authZen()`. Each call runs inside the client's call wrapper, so it uses the client's language and leaves its request in `$client->getLastRequest()`, as every other client call does. The HTTP service and schema validator are fetched from the client inside each call, so a failure to build them comes back as that call's Failure.
+The client's AuthZEN calls, sent through the client's own HTTP service and schema validator.
+
+Get it from `$client->authZen()`. Each call runs inside the client's call wrapper, so it uses the client's language and leaves its request in `$client->getLastRequest()`, as every other client call does. The HTTP service and schema validator are fetched from the client inside each call, so a failure to build them comes back as that call's Failure.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -45,7 +47,9 @@ public function configuration(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Read the AuthZEN configuration of a store: its Policy Decision Point and the endpoints it serves. Use it to point an AuthZEN client or gateway at OpenFGA without hard-coding its URLs.
+Read the AuthZEN configuration of a store: its Policy Decision Point and the endpoints it serves.
+
+Use it to point an AuthZEN client or gateway at OpenFGA without hard-coding its URLs.
 
 **Discovering a store's AuthZEN endpoints:**
 
@@ -84,7 +88,9 @@ public function evaluate(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Ask whether a subject may perform an action on a resource. This is AuthZEN's access evaluation: OpenFGA answers it as a check of the relation named by the action, so `new Action('viewer')` on `new Resource('document', 'roadmap')` asks whether the subject is a viewer of document:roadmap.
+Ask whether a subject may perform an action on a resource.
+
+This is AuthZEN's access evaluation: OpenFGA answers it as a check of the relation named by the action, so `new Action('viewer')` on `new Resource('document', 'roadmap')` asks whether the subject is a viewer of document:roadmap.
 
 **Checking whether Anne can view the roadmap:**
 
@@ -133,7 +139,9 @@ public function evaluations(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Ask several access questions in one request. The subject, action, resource and context given here are defaults: each evaluation uses them unless it sets its own. The decisions come back in the order of the evaluations. The semantic decides whether the server stops early, for example at the first denial.
+Ask several access questions in one request.
+
+The subject, action, resource and context given here are defaults: each evaluation uses them unless it sets its own. The decisions come back in the order of the evaluations. The semantic decides whether the server stops early, for example at the first denial.
 
 **Checking what Anne may do with the roadmap:**
 
@@ -186,7 +194,9 @@ public function searchActions(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Find the actions a subject may perform on a resource. One page is fetched per call. When the page's next token is not empty, pass it as `$pageToken` to fetch the page after it.
+Find the actions a subject may perform on a resource.
+
+One page is fetched per call. When the page's next token is not empty, pass it as `$pageToken` to fetch the page after it.
 
 **Listing what Anne may do with the roadmap:**
 
@@ -235,7 +245,9 @@ public function searchResources(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Find the resources of a type on which a subject may perform an action. One page is fetched per call. When the page's next token is not empty, pass it as `$pageToken` to fetch the page after it.
+Find the resources of a type on which a subject may perform an action.
+
+One page is fetched per call. When the page's next token is not empty, pass it as `$pageToken` to fetch the page after it.
 
 **Listing the documents Anne can view, 50 at a time:**
 
@@ -287,7 +299,9 @@ public function searchSubjects(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Find the subjects of a type that may perform an action on a resource. One page is fetched per call. When the page's next token is not empty, pass it as `$pageToken` to fetch the page after it.
+Find the subjects of a type that may perform an action on a resource.
+
+One page is fetched per call. When the page's next token is not empty, pass it as `$pageToken` to fetch the page after it.
 
 **Listing the users who can view the roadmap:**
 

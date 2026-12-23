@@ -1,6 +1,8 @@
 # BatchTupleResultInterface
 
-Interface for batch tuple operation results. Defines the contract for tracking and analyzing the results of batch tuple operations, including success rates, responses, and error handling.
+Interface for batch tuple operation results.
+
+Defines the contract for tracking and analyzing the results of batch tuple operations, including success rates, responses, and error handling.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -226,7 +228,9 @@ Get the JSON schema for this model.
 public function throwOnFailure(): void
 ```
 
-Throw an exception if any chunks failed. If there were failures, throws the first error that occurred. This is useful for treating partial failures as complete failures when strict error handling is required.
+Throw an exception if any chunks failed.
+
+If there were failures, throws the first error that occurred. This is useful for treating partial failures as complete failures when strict error handling is required.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleResultInterface.php#L113)
 

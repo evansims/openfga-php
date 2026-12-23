@@ -1,6 +1,8 @@
 # ListUsersResponse
 
-Response containing a list of users that have a specific relationship with an object. This response provides a collection of users (including user objects, usersets, and typed wildcards) that have the specified relationship with the target object. Use this to discover who has access to resources in your authorization system.
+Response containing a list of users that have a specific relationship with an object.
+
+This response provides a collection of users (including user objects, usersets, and typed wildcards) that have the specified relationship with the target object. Use this to discover who has access to resources in your authorization system.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -63,7 +65,9 @@ public static function fromResponse(
 ): OpenFGA\Responses\ListUsersResponseInterface
 ```
 
-Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ListUsersResponse.php#L50)
 
@@ -93,7 +97,9 @@ Create a response instance from an HTTP response. This method transforms a raw H
 public function getUsers(): OpenFGA\Models\Collections\UsersInterface
 ```
 
-Get the collection of users with the specified relationship. Returns a type-safe collection containing the user objects that have the queried relationship with the specified object. Each user represents an entity that has been granted the specified permission or relationship.
+Get the collection of users with the specified relationship.
+
+Returns a type-safe collection containing the user objects that have the queried relationship with the specified object. Each user represents an entity that has been granted the specified permission or relationship.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ListUsersResponse.php#L97)
 
@@ -107,7 +113,9 @@ Get the collection of users with the specified relationship. Returns a type-safe
 public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
-Get the schema definition for this response. Returns the schema that defines the structure and validation rules for user listing response data, ensuring consistent parsing and validation of API responses.
+Get the schema definition for this response.
+
+Returns the schema that defines the structure and validation rules for user listing response data, ensuring consistent parsing and validation of API responses.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ListUsersResponse.php#L83)
 

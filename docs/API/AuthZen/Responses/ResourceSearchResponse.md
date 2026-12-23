@@ -1,6 +1,8 @@
 # ResourceSearchResponse
 
-The resources an AuthZEN resource search found, decoded from the server's response. A response without results reads as no results, and one without a page as unpaged.
+The resources an AuthZEN resource search found, decoded from the server's response.
+
+A response without results reads as no results, and one without a page as unpaged.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -63,7 +65,9 @@ public static function fromResponse(
 ): OpenFGA\AuthZen\Responses\ResourceSearchResponseInterface
 ```
 
-Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Responses/ResourceSearchResponse.php#L58)
 
@@ -107,7 +111,9 @@ Get the paging details of this page.
 public function getResults(): OpenFGA\AuthZen\Models\Collections\ResourcesInterface
 ```
 
-Get the resources in this page. The searched subject may perform the searched action on each resource.
+Get the resources in this page.
+
+The searched subject may perform the searched action on each resource.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Responses/ResourceSearchResponse.php#L114)
 

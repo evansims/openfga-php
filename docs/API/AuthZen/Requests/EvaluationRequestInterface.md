@@ -1,6 +1,8 @@
 # EvaluationRequestInterface
 
-Asks whether one subject may perform one action on one resource, the AuthZEN way. This is AuthZEN's Access Evaluation API: OpenFGA reads the subject as the user, the action as the relation and the resource as the object of a check, so `user` `anne`, `viewer` and `document` `roadmap` asks whether `user:anne` is a `viewer` of `document:roadmap`. Use it when your application, gateway or policy enforcement point already speaks AuthZEN.
+Asks whether one subject may perform one action on one resource, the AuthZEN way.
+
+This is AuthZEN's Access Evaluation API: OpenFGA reads the subject as the user, the action as the relation and the resource as the object of a check, so `user` `anne`, `viewer` and `document` `roadmap` asks whether `user:anne` is a `viewer` of `document:roadmap`. Use it when your application, gateway or policy enforcement point already speaks AuthZEN.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -73,7 +75,9 @@ Get the values for conditions in your model.
 public function getModel(): string|null
 ```
 
-Get the authorization model the evaluation is pinned to. The model ID is sent as the `Openfga-Authorization-Model-Id` header.
+Get the authorization model the evaluation is pinned to.
+
+The model ID is sent as the `Openfga-Authorization-Model-Id` header.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Requests/EvaluationRequestInterface.php#L52)
 
@@ -87,7 +91,11 @@ Get the authorization model the evaluation is pinned to. The model ID is sent as
 public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
 ```
 
-Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
+Build a request context for HTTP execution.
+
+Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation.
+
+The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/RequestInterface.php#L57)
 

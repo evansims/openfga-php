@@ -1,6 +1,8 @@
 # BatchCheckItem
 
-Represents a single item in a batch check request. Each batch check item contains a tuple key to check, an optional context, optional contextual tuples, and a correlation ID to map the result back to this specific check.
+Represents a single item in a batch check request.
+
+Each batch check item contains a tuple key to check, an optional context, optional contextual tuples, and a correlation ID to map the result back to this specific check.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -86,7 +88,11 @@ Create a new batch check item.
 public static function fromArray(array<string, mixed> $data): static
 ```
 
-Read an item from an array, such as one `toArray()` or `jsonSerialize()` writes. It reads both shapes an item is written in. `toArray()` is the in-process round trip: it keeps the checked tuple's condition, and `fromArray($item->toArray())` gives back the same item. `jsonSerialize()` is the wire shape the API takes: the checked tuple's condition is not in it, so it is read back without one. A context is read as an object, or as an array such as `json_decode($json, true)` gives, which becomes an object holding the same keys. Only that top level becomes an object: nested values are kept as given, so a nested `{}` that `json_decode($json, true)` read as `[]` stays an empty array and is sent as `[]`. The checked tuple's condition is never sent, so a condition on it that cannot be read, such as one without a name, is ignored and the tuple is read without it; a readable one is kept. A contextual tuple whose user, relation, object or condition cannot be read is skipped.
+Read an item from an array, such as one `toArray()` or `jsonSerialize()` writes.
+
+It reads both shapes an item is written in. `toArray()` is the in-process round trip: it keeps the checked tuple's condition, and `fromArray($item->toArray())` gives back the same item. `jsonSerialize()` is the wire shape the API takes: the checked tuple's condition is not in it, so it is read back without one. A context is read as an object, or as an array such as `json_decode($json, true)` gives, which becomes an object holding the same keys. Only that top level becomes an object: nested values are kept as given, so a nested `{}` that `json_decode($json, true)` read as `[]` stays an empty array and is sent as `[]`.
+
+The checked tuple's condition is never sent, so a condition on it that cannot be read, such as one without a name, is ignored and the tuple is read without it; a readable one is kept. A contextual tuple whose user, relation, object or condition cannot be read is skipped.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L83)
 
@@ -112,7 +118,9 @@ Read an item from an array, such as one `toArray()` or `jsonSerialize()` writes.
 public function getContext(): ?object
 ```
 
-Get the context object for this check. This provides additional context data that can be used by conditions in the authorization model during evaluation.
+Get the context object for this check.
+
+This provides additional context data that can be used by conditions in the authorization model during evaluation.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L194)
 
@@ -126,7 +134,9 @@ Get the context object for this check. This provides additional context data tha
 public function getContextualTuples(): ?OpenFGA\Models\Collections\TupleKeysInterface
 ```
 
-Get the contextual tuples for this check. These are additional tuples that are evaluated only for this specific check and are not persisted in the store.
+Get the contextual tuples for this check.
+
+These are additional tuples that are evaluated only for this specific check and are not persisted in the store.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L203)
 
@@ -140,7 +150,9 @@ Get the contextual tuples for this check. These are additional tuples that are e
 public function getCorrelationId(): string
 ```
 
-Get the correlation ID for this batch check item. This unique identifier maps the result back to this specific check. Must be alphanumeric characters or hyphens, maximum 36 characters.
+Get the correlation ID for this batch check item.
+
+This unique identifier maps the result back to this specific check. Must be alphanumeric characters or hyphens, maximum 36 characters.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L212)
 
@@ -154,7 +166,9 @@ Get the correlation ID for this batch check item. This unique identifier maps th
 public function getTupleKey(): OpenFGA\Models\TupleKeyInterface
 ```
 
-Get the tuple key to be checked. This defines the user, relation, and object for the authorization check. The tuple is sent by its user, relation and object; a condition on it is not sent, because the API does not take one. Pass the values a condition needs as the context.
+Get the tuple key to be checked.
+
+This defines the user, relation, and object for the authorization check. The tuple is sent by its user, relation and object; a condition on it is not sent, because the API does not take one. Pass the values a condition needs as the context.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L221)
 
@@ -180,7 +194,18 @@ public function jsonSerialize(): array<string, mixed>
 public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model.
+
+This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service.
+
+Each model's schema defines:
+
+- Required and optional properties
+- Data types and format constraints
+- Nested object relationships
+- Validation rules and business logic constraints
+
+The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L177)
 
@@ -198,7 +223,9 @@ Get the schema definition for this model. This method returns the schema that de
 public function toArray(): array<string, mixed>
 ```
 
-Write the item as an array that `fromArray()` reads back as the same item. This is the in-process round trip, such as for caching an item or queueing a check: `tuple_key` holds the checked tuple with its condition, `contextual_tuples` a list of tuple arrays with their conditions, and `context` the context object as it is. It is not what the API takes; `jsonSerialize()` writes that shape.
+Write the item as an array that `fromArray()` reads back as the same item.
+
+This is the in-process round trip, such as for caching an item or queueing a check: `tuple_key` holds the checked tuple with its condition, `contextual_tuples` a list of tuple arrays with their conditions, and `context` the context object as it is. It is not what the API takes; `jsonSerialize()` writes that shape.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchCheckItem.php#L259)
 

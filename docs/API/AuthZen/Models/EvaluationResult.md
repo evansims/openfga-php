@@ -1,6 +1,8 @@
 # EvaluationResult
 
-The answer to one AuthZEN evaluation, as the server returns it. Read `getDecision()` to learn whether the subject may perform the action on the resource. A result the server sends without a decision reads as a denial.
+The answer to one AuthZEN evaluation, as the server returns it.
+
+Read `getDecision()` to learn whether the subject may perform the action on the resource. A result the server sends without a decision reads as a denial.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -66,7 +68,9 @@ public function __construct(bool $decision, array<string, mixed>|null $context =
 public function getContext(): ?array
 ```
 
-Get the context the server returned with the decision. The server may return details here, such as why an evaluation in a batch failed.
+Get the context the server returned with the decision.
+
+The server may return details here, such as why an evaluation in a batch failed.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/EvaluationResult.php#L64)
 
@@ -94,7 +98,9 @@ Get the decision.
 public function jsonSerialize(): array
 ```
 
-Serialize the result for JSON encoding. The result is written as its decision and, when one is set, its context, which is always written as a JSON object.
+Serialize the result for JSON encoding.
+
+The result is written as its decision and, when one is set, its context, which is always written as a JSON object.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/EvaluationResult.php#L86)
 
@@ -108,7 +114,18 @@ Serialize the result for JSON encoding. The result is written as its decision an
 public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model.
+
+This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service.
+
+Each model's schema defines:
+
+- Required and optional properties
+- Data types and format constraints
+- Nested object relationships
+- Validation rules and business logic constraints
+
+The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/EvaluationResult.php#L47)
 

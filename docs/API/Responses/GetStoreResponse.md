@@ -1,6 +1,8 @@
 # GetStoreResponse
 
-Response containing detailed information about a specific store. This response provides comprehensive store metadata including its unique identifier, name, and timestamps for creation, updates, and deletion (if applicable). Use this to retrieve information about an authorization store.
+Response containing detailed information about a specific store.
+
+This response provides comprehensive store metadata including its unique identifier, name, and timestamps for creation, updates, and deletion (if applicable). Use this to retrieve information about an authorization store.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -78,7 +80,9 @@ public static function fromResponse(
 ): OpenFGA\Responses\GetStoreResponseInterface
 ```
 
-Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/GetStoreResponse.php#L58)
 
@@ -108,7 +112,9 @@ Create a response instance from an HTTP response. This method transforms a raw H
 public function getCreatedAt(): DateTimeImmutable
 ```
 
-Get the timestamp when the store was created. Returns the exact moment when the store was successfully created in the OpenFGA system. This timestamp is immutable and set by the server upon store creation.
+Get the timestamp when the store was created.
+
+Returns the exact moment when the store was successfully created in the OpenFGA system. This timestamp is immutable and set by the server upon store creation.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/GetStoreResponse.php#L101)
 
@@ -122,7 +128,9 @@ Get the timestamp when the store was created. Returns the exact moment when the 
 public function getDeletedAt(): ?DateTimeImmutable
 ```
 
-Get the timestamp when the store was deleted, if applicable. Returns the deletion timestamp for soft-deleted stores, or null if the store is active. This is used for stores that have been marked for deletion but may still be accessible for a grace period.
+Get the timestamp when the store was deleted, if applicable.
+
+Returns the deletion timestamp for soft-deleted stores, or null if the store is active. This is used for stores that have been marked for deletion but may still be accessible for a grace period.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/GetStoreResponse.php#L110)
 
@@ -136,7 +144,9 @@ Get the timestamp when the store was deleted, if applicable. Returns the deletio
 public function getId(): string
 ```
 
-Get the unique identifier of the store. Returns the system-generated unique identifier for the store. This ID is used in all API operations to reference this specific store.
+Get the unique identifier of the store.
+
+Returns the system-generated unique identifier for the store. This ID is used in all API operations to reference this specific store.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/GetStoreResponse.php#L119)
 
@@ -150,7 +160,9 @@ Get the unique identifier of the store. Returns the system-generated unique iden
 public function getName(): string
 ```
 
-Get the human-readable name of the store. Returns the descriptive name that was assigned to the store during creation or last update. This name is used for identification and administrative purposes.
+Get the human-readable name of the store.
+
+Returns the descriptive name that was assigned to the store during creation or last update. This name is used for identification and administrative purposes.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/GetStoreResponse.php#L128)
 
@@ -164,7 +176,9 @@ Get the human-readable name of the store. Returns the descriptive name that was 
 public function getStore(): OpenFGA\Models\StoreInterface
 ```
 
-Get the complete store object. Returns the full store object containing all store metadata and configuration. This provides access to the complete store data structure including any additional properties beyond the individual accessor methods.
+Get the complete store object.
+
+Returns the full store object containing all store metadata and configuration. This provides access to the complete store data structure including any additional properties beyond the individual accessor methods.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/GetStoreResponse.php#L137)
 
@@ -178,7 +192,9 @@ Get the complete store object. Returns the full store object containing all stor
 public function getUpdatedAt(): DateTimeImmutable
 ```
 
-Get the timestamp when the store was last updated. Returns the timestamp of the most recent modification to the store's metadata or configuration. This is updated whenever store properties are changed.
+Get the timestamp when the store was last updated.
+
+Returns the timestamp of the most recent modification to the store's metadata or configuration. This is updated whenever store properties are changed.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/GetStoreResponse.php#L152)
 
@@ -192,7 +208,9 @@ Get the timestamp when the store was last updated. Returns the timestamp of the 
 public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
-Get the schema definition for this response. Returns the schema that defines the structure and validation rules for store retrieval response data, ensuring consistent parsing and validation of API responses.
+Get the schema definition for this response.
+
+Returns the schema that defines the structure and validation rules for store retrieval response data, ensuring consistent parsing and validation of API responses.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/GetStoreResponse.php#L83)
 

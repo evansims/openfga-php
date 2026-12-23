@@ -1,6 +1,8 @@
 # CreateStoreResponse
 
-Response confirming successful creation of a new store. This response provides the details of the newly created authorization store, including its unique identifier, name, and creation timestamps. Use the store ID for subsequent operations like managing authorization models and tuples.
+Response confirming successful creation of a new store.
+
+This response provides the details of the newly created authorization store, including its unique identifier, name, and creation timestamps. Use the store ID for subsequent operations like managing authorization models and tuples.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -74,7 +76,9 @@ public static function fromResponse(
 ): OpenFGA\Responses\CreateStoreResponseInterface
 ```
 
-Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/CreateStoreResponse.php#L55)
 
@@ -104,7 +108,9 @@ Create a response instance from an HTTP response. This method transforms a raw H
 public function getCreatedAt(): DateTimeImmutable
 ```
 
-Get the timestamp when the store was created. Returns the exact moment when the store was successfully created in the OpenFGA system. This timestamp is immutable and set by the server upon store creation.
+Get the timestamp when the store was created.
+
+Returns the exact moment when the store was successfully created in the OpenFGA system. This timestamp is immutable and set by the server upon store creation.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/CreateStoreResponse.php#L97)
 
@@ -118,7 +124,9 @@ Get the timestamp when the store was created. Returns the exact moment when the 
 public function getId(): string
 ```
 
-Get the unique identifier of the created store. Returns the system-generated unique identifier for the newly created store. This ID is used in all subsequent API operations to reference this specific store.
+Get the unique identifier of the created store.
+
+Returns the system-generated unique identifier for the newly created store. This ID is used in all subsequent API operations to reference this specific store.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/CreateStoreResponse.php#L106)
 
@@ -132,7 +140,9 @@ Get the unique identifier of the created store. Returns the system-generated uni
 public function getName(): string
 ```
 
-Get the human-readable name of the created store. Returns the descriptive name that was assigned to the store during creation. This name is used for identification and administrative purposes.
+Get the human-readable name of the created store.
+
+Returns the descriptive name that was assigned to the store during creation. This name is used for identification and administrative purposes.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/CreateStoreResponse.php#L115)
 
@@ -146,7 +156,9 @@ Get the human-readable name of the created store. Returns the descriptive name t
 public function getUpdatedAt(): DateTimeImmutable
 ```
 
-Get the timestamp when the store was last updated. Returns the timestamp of the most recent modification to the store's metadata. For newly created stores, this will typically match the creation timestamp.
+Get the timestamp when the store was last updated.
+
+Returns the timestamp of the most recent modification to the store's metadata. For newly created stores, this will typically match the creation timestamp.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/CreateStoreResponse.php#L124)
 
@@ -160,7 +172,9 @@ Get the timestamp when the store was last updated. Returns the timestamp of the 
 public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
-Get the schema definition for this response. Returns the schema that defines the structure and validation rules for store creation response data, ensuring consistent parsing and validation of API responses.
+Get the schema definition for this response.
+
+Returns the schema that defines the structure and validation rules for store creation response data, ensuring consistent parsing and validation of API responses.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/CreateStoreResponse.php#L80)
 

@@ -10,13 +10,13 @@ Ambient context that lets helper functions leave out the client, store, and mode
 
 | Name | Description |
 |------|-------------|
-| [`ContextInterface`](./ContextInterface.md) | Manages ambient context for OpenFGA operations. This interface provides a way to manage and... |
+| [`ContextInterface`](./ContextInterface.md) | Manages ambient context for OpenFGA operations. |
 
 ## Classes
 
 | Name | Description |
 |------|-------------|
-| [`Context`](./Context.md) | Ambient Context Manager. Provides Python-style context management for PHP, allowing functions to... |
+| [`Context`](./Context.md) | Ambient Context Manager. |
 
 ---
 

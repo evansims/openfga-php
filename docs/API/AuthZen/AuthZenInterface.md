@@ -1,6 +1,10 @@
 # AuthZenInterface
 
-Ask OpenFGA authorization questions in the OpenID AuthZEN shape. AuthZEN is a standard API for Policy Decision Points: a subject, an action and a resource in, a decision out. Use it when a gateway, a policy enforcement point or another service already speaks AuthZEN, or when you want to search for who can act on a resource, which resources a subject can reach, or which actions are allowed. Get it from `$client->authZen()`. Every call runs like any other client call: it returns a Success or a Failure, uses the client's language for its messages, and leaves its request in `$client->getLastRequest()`. The AuthZEN endpoints must be enabled on the OpenFGA server; a server without them answers every call with a Failure holding `NetworkError::UndefinedEndpoint`.
+Ask OpenFGA authorization questions in the OpenID AuthZEN shape.
+
+AuthZEN is a standard API for Policy Decision Points: a subject, an action and a resource in, a decision out. Use it when a gateway, a policy enforcement point or another service already speaks AuthZEN, or when you want to search for who can act on a resource, which resources a subject can reach, or which actions are allowed. Get it from `$client->authZen()`. Every call runs like any other client call: it returns a Success or a Failure, uses the client's language for its messages, and leaves its request in `$client->getLastRequest()`.
+
+The AuthZEN endpoints must be enabled on the OpenFGA server; a server without them answers every call with a Failure holding `NetworkError::UndefinedEndpoint`.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -38,7 +42,9 @@ Ask OpenFGA authorization questions in the OpenID AuthZEN shape. AuthZEN is a st
 public function configuration(StoreInterface|string $store): FailureInterface|SuccessInterface
 ```
 
-Read the AuthZEN configuration of a store: its Policy Decision Point and the endpoints it serves. Use it to point an AuthZEN client or gateway at OpenFGA without hard-coding its URLs.
+Read the AuthZEN configuration of a store: its Policy Decision Point and the endpoints it serves.
+
+Use it to point an AuthZEN client or gateway at OpenFGA without hard-coding its URLs.
 
 **Discovering a store's AuthZEN endpoints:**
 
@@ -73,7 +79,9 @@ public function evaluate(
 ): FailureInterface|SuccessInterface
 ```
 
-Ask whether a subject may perform an action on a resource. This is AuthZEN's access evaluation: OpenFGA answers it as a check of the relation named by the action, so `new Action('viewer')` on `new Resource('document', 'roadmap')` asks whether the subject is a viewer of document:roadmap.
+Ask whether a subject may perform an action on a resource.
+
+This is AuthZEN's access evaluation: OpenFGA answers it as a check of the relation named by the action, so `new Action('viewer')` on `new Resource('document', 'roadmap')` asks whether the subject is a viewer of document:roadmap.
 
 **Checking whether Anne can view the roadmap:**
 
@@ -118,7 +126,9 @@ public function evaluations(
 ): FailureInterface|SuccessInterface
 ```
 
-Ask several access questions in one request. The subject, action, resource and context given here are defaults: each evaluation uses them unless it sets its own. The decisions come back in the order of the evaluations. The semantic decides whether the server stops early, for example at the first denial.
+Ask several access questions in one request.
+
+The subject, action, resource and context given here are defaults: each evaluation uses them unless it sets its own. The decisions come back in the order of the evaluations. The semantic decides whether the server stops early, for example at the first denial.
 
 **Checking what Anne may do with the roadmap:**
 
@@ -167,7 +177,9 @@ public function searchActions(
 ): FailureInterface|SuccessInterface
 ```
 
-Find the actions a subject may perform on a resource. One page is fetched per call. When the page's next token is not empty, pass it as `$pageToken` to fetch the page after it.
+Find the actions a subject may perform on a resource.
+
+One page is fetched per call. When the page's next token is not empty, pass it as `$pageToken` to fetch the page after it.
 
 **Listing what Anne may do with the roadmap:**
 
@@ -212,7 +224,9 @@ public function searchResources(
 ): FailureInterface|SuccessInterface
 ```
 
-Find the resources of a type on which a subject may perform an action. One page is fetched per call. When the page's next token is not empty, pass it as `$pageToken` to fetch the page after it.
+Find the resources of a type on which a subject may perform an action.
+
+One page is fetched per call. When the page's next token is not empty, pass it as `$pageToken` to fetch the page after it.
 
 **Listing the documents Anne can view, 50 at a time:**
 
@@ -260,7 +274,9 @@ public function searchSubjects(
 ): FailureInterface|SuccessInterface
 ```
 
-Find the subjects of a type that may perform an action on a resource. One page is fetched per call. When the page's next token is not empty, pass it as `$pageToken` to fetch the page after it.
+Find the subjects of a type that may perform an action on a resource.
+
+One page is fetched per call. When the page's next token is not empty, pass it as `$pageToken` to fetch the page after it.
 
 **Listing the users who can view the roadmap:**
 

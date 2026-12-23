@@ -1,6 +1,8 @@
 # Action
 
-The action an AuthZEN request asks about, named after a relation in your authorization model. Create one with a relation's name, such as `new Action('can_read')`, to ask whether a subject may perform it on a resource. An action search returns its results as actions too.
+The action an AuthZEN request asks about, named after a relation in your authorization model.
+
+Create one with a relation's name, such as `new Action('can_read')`, to ask whether a subject may perform it on a resource. An action search returns its results as actions too.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -81,7 +83,9 @@ Get the name of the action.
 public function getProperties(): ?array
 ```
 
-Get the attributes sent with the action. Properties carry extra facts about the action, such as `['method' => 'GET']`. They are always sent as a JSON object, `{}` included.
+Get the attributes sent with the action.
+
+Properties carry extra facts about the action, such as `['method' => 'GET']`. They are always sent as a JSON object, `{}` included.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/Action.php#L75)
 
@@ -95,7 +99,9 @@ Get the attributes sent with the action. Properties carry extra facts about the 
 public function jsonSerialize(): array
 ```
 
-Serialize the action for JSON encoding. The action is written as its name and, when they are set, its properties, which are always written as a JSON object.
+Serialize the action for JSON encoding.
+
+The action is written as its name and, when they are set, its properties, which are always written as a JSON object.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/Action.php#L86)
 
@@ -109,7 +115,18 @@ Serialize the action for JSON encoding. The action is written as its name and, w
 public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model.
+
+This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service.
+
+Each model's schema defines:
+
+- Required and optional properties
+- Data types and format constraints
+- Nested object relationships
+- Validation rules and business logic constraints
+
+The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Models/Action.php#L47)
 

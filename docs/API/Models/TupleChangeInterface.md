@@ -1,6 +1,15 @@
 # TupleChangeInterface
 
-Represents a change event for a relationship tuple in OpenFGA. Tuple changes capture the history of relationship modifications in the authorization store. Each change records whether a tuple was written (created) or deleted, along with the timestamp and the specific tuple that was affected. These change events are essential for: - Auditing relationship modifications - Implementing consistency across distributed systems - Debugging authorization issues - Maintaining change history for compliance
+Represents a change event for a relationship tuple in OpenFGA.
+
+Tuple changes capture the history of relationship modifications in the authorization store. Each change records whether a tuple was written (created) or deleted, along with the timestamp and the specific tuple that was affected.
+
+These change events are essential for:
+
+- Auditing relationship modifications
+- Implementing consistency across distributed systems
+- Debugging authorization issues
+- Maintaining change history for compliance
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -43,7 +52,9 @@ Represents a change event for a relationship tuple in OpenFGA. Tuple changes cap
 public function getOperation(): TupleOperation
 ```
 
-Get the type of operation performed on the tuple. Operations indicate whether the tuple was written (created) or deleted from the authorization store. This information is crucial for understanding the nature of the change.
+Get the type of operation performed on the tuple.
+
+Operations indicate whether the tuple was written (created) or deleted from the authorization store. This information is crucial for understanding the nature of the change.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/TupleChangeInterface.php#L39)
 
@@ -57,7 +68,9 @@ Get the type of operation performed on the tuple. Operations indicate whether th
 public function getTimestamp(): DateTimeImmutable
 ```
 
-Get the timestamp when this tuple change occurred. Timestamps help track the chronological order of changes and provide audit trail capabilities. They are essential for understanding the sequence of relationship modifications.
+Get the timestamp when this tuple change occurred.
+
+Timestamps help track the chronological order of changes and provide audit trail capabilities. They are essential for understanding the sequence of relationship modifications.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/TupleChangeInterface.php#L50)
 
@@ -71,7 +84,9 @@ Get the timestamp when this tuple change occurred. Timestamps help track the chr
 public function getTupleKey(): TupleKeyInterface
 ```
 
-Get the tuple key that was affected by this change. The tuple key identifies which specific relationship was created or deleted, containing the user, relation, object, and optional condition information.
+Get the tuple key that was affected by this change.
+
+The tuple key identifies which specific relationship was created or deleted, containing the user, relation, object, and optional condition information.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/TupleChangeInterface.php#L61)
 
@@ -97,7 +112,18 @@ public function jsonSerialize(): array<string, mixed>
 public static function schema(): SchemaInterface
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model.
+
+This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service.
+
+Each model's schema defines:
+
+- Required and optional properties
+- Data types and format constraints
+- Nested object relationships
+- Validation rules and business logic constraints
+
+The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
 

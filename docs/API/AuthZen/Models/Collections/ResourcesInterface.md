@@ -1,6 +1,8 @@
 # ResourcesInterface
 
-A list of the resources an AuthZEN resource search returns. The searched subject may perform the searched action on each resource.
+A list of the resources an AuthZEN resource search returns.
+
+The searched subject may perform the searched action on each resource.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -65,7 +67,11 @@ A list of the resources an AuthZEN resource search returns. The searched subject
 public function add(OpenFGA\AuthZen\Models\ResourceInterface $item): static
 ```
 
-Add an item to the end of the collection. This method appends a new model object to the collection, automatically assigning it the next available integer index. The item is validated to ensure it matches the expected type for this collection, maintaining type safety throughout the authorization data processing pipeline. This operation modifies the current collection instance directly, making it suitable for building collections incrementally. For immutable operations, use the `withItems()` method instead, which creates new collection instances without modifying the original.
+Add an item to the end of the collection.
+
+This method appends a new model object to the collection, automatically assigning it the next available integer index. The item is validated to ensure it matches the expected type for this collection, maintaining type safety throughout the authorization data processing pipeline.
+
+This operation modifies the current collection instance directly, making it suitable for building collections incrementally. For immutable operations, use the `withItems()` method instead, which creates new collection instances without modifying the original.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L95)
 
@@ -89,7 +95,9 @@ Add an item to the end of the collection. This method appends a new model object
 public function clear(): void
 ```
 
-Remove all items from the collection. This method empties the collection, resetting it to its initial state with no items and a count of zero.
+Remove all items from the collection.
+
+This method empties the collection, resetting it to its initial state with no items and a count of zero.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L103)
 
@@ -127,7 +135,9 @@ public function current(): OpenFGA\AuthZen\Models\ResourceInterface
 public function every(callable $callback): bool
 ```
 
-Check if all items in the collection match the given condition. This method tests whether all items in the collection satisfy the provided callback function. Returns true if all items pass the test, false if any item fails.
+Check if all items in the collection match the given condition.
+
+This method tests whether all items in the collection satisfy the provided callback function. Returns true if all items pass the test, false if any item fails.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L128)
 
@@ -147,7 +157,9 @@ Check if all items in the collection match the given condition. This method test
 public function filter(callable $callback): static
 ```
 
-Create a new collection containing only items that match the condition. This method creates a new collection containing only the items from the current collection that satisfy the provided callback function.
+Create a new collection containing only items that match the condition.
+
+This method creates a new collection containing only the items from the current collection that satisfy the provided callback function.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L139)
 
@@ -167,7 +179,9 @@ Create a new collection containing only items that match the condition. This met
 public function first(?callable $callback = null): OpenFGA\AuthZen\Models\ResourceInterface|null
 ```
 
-Get the first item in the collection, optionally matching a condition. When called without a callback, returns the first item in the collection. When called with a callback, returns the first item that satisfies the condition.
+Get the first item in the collection, optionally matching a condition.
+
+When called without a callback, returns the first item in the collection. When called with a callback, returns the first item that satisfies the condition.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L150)
 
@@ -187,7 +201,9 @@ Get the first item in the collection, optionally matching a condition. When call
 public function get(int $offset): OpenFGA\AuthZen\Models\ResourceInterface|null
 ```
 
-Get an item by its position in the collection. This method retrieves the item at the specified index position. Returns null if the index is out of bounds.
+Get an item by its position in the collection.
+
+This method retrieves the item at the specified index position. Returns null if the index is out of bounds.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L161)
 
@@ -207,7 +223,9 @@ Get an item by its position in the collection. This method retrieves the item at
 public function isEmpty(): bool
 ```
 
-Check if the collection contains no items. This method provides a convenient way to test whether the collection is empty without needing to check the count.
+Check if the collection contains no items.
+
+This method provides a convenient way to test whether the collection is empty without needing to check the count.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L171)
 
@@ -233,7 +251,9 @@ public function jsonSerialize(): array<int|string, mixed>
 public function key(): int
 ```
 
-Get the current iterator key. This method returns the current position in the collection iteration, which is always an integer for indexed collections.
+Get the current iterator key.
+
+This method returns the current position in the collection iteration, which is always an integer for indexed collections.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L188)
 
@@ -247,7 +267,9 @@ Get the current iterator key. This method returns the current position in the co
 public function next(): void
 ```
 
-Move the iterator to the next position. This method advances the internal iterator pointer to the next item in the collection sequence.
+Move the iterator to the next position.
+
+This method advances the internal iterator pointer to the next item in the collection sequence.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L197)
 
@@ -261,7 +283,9 @@ Move the iterator to the next position. This method advances the internal iterat
 public function offsetExists(mixed $offset): bool
 ```
 
-Check if an offset exists in the collection. This method determines whether the collection contains an item at the specified offset position.
+Check if an offset exists in the collection.
+
+This method determines whether the collection contains an item at the specified offset position.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L209)
 
@@ -340,7 +364,9 @@ public function offsetUnset(mixed $offset): void
 public function reduce(U $initial, callable $callback): U
 ```
 
-Reduce the collection to a single value using a callback function. This method iteratively applies a callback function to accumulate the collection items into a single value, starting with an initial value.
+Reduce the collection to a single value using a callback function.
+
+This method iteratively applies a callback function to accumulate the collection items into a single value, starting with an initial value.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L246)
 
@@ -361,7 +387,9 @@ Reduce the collection to a single value using a callback function. This method i
 public function rewind(): void
 ```
 
-Reset the iterator to the beginning of the collection. This method moves the internal iterator pointer back to the first item in the collection.
+Reset the iterator to the beginning of the collection.
+
+This method moves the internal iterator pointer back to the first item in the collection.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L255)
 
@@ -375,7 +403,18 @@ Reset the iterator to the beginning of the collection. This method moves the int
 public static function schema(): CollectionSchemaInterface
 ```
 
-Get the schema definition for this collection type. Returns the schema that defines the structure, validation rules, and serialization behavior for this collection type. The schema specifies the expected item type, validation constraints, and transformation rules that ensure all items in the collection conform to OpenFGA data requirements. Collection schemas enable: - Type validation for all added items - Consistent serialization across different contexts - API compatibility verification - Runtime type checking and error reporting The schema system ensures that authorization data maintains integrity throughout processing, preventing type mismatches that could lead to authorization failures or security vulnerabilities.
+Get the schema definition for this collection type.
+
+Returns the schema that defines the structure, validation rules, and serialization behavior for this collection type. The schema specifies the expected item type, validation constraints, and transformation rules that ensure all items in the collection conform to OpenFGA data requirements.
+
+Collection schemas enable:
+
+- Type validation for all added items
+- Consistent serialization across different contexts
+- API compatibility verification
+- Runtime type checking and error reporting
+
+The schema system ensures that authorization data maintains integrity throughout processing, preventing type mismatches that could lead to authorization failures or security vulnerabilities.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L74)
 
@@ -393,7 +432,9 @@ Get the schema definition for this collection type. Returns the schema that defi
 public function some(callable $callback): bool
 ```
 
-Check if at least one item in the collection matches the given condition. This method tests whether at least one item in the collection satisfies the provided callback function. Returns true if any item passes the test, false if all items fail.
+Check if at least one item in the collection matches the given condition.
+
+This method tests whether at least one item in the collection satisfies the provided callback function. Returns true if any item passes the test, false if all items fail.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L267)
 
@@ -413,7 +454,9 @@ Check if at least one item in the collection matches the given condition. This m
 public function toArray(): array<int|string, OpenFGA\AuthZen\Models\ResourceInterface>
 ```
 
-Convert the collection to a standard PHP array. This method creates a native PHP array containing all items in the collection, preserving their order and indexes.
+Convert the collection to a standard PHP array.
+
+This method creates a native PHP array containing all items in the collection, preserving their order and indexes.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L277)
 
@@ -427,7 +470,9 @@ Convert the collection to a standard PHP array. This method creates a native PHP
 public function valid(): bool
 ```
 
-Check if the current iterator position is valid. This method determines whether the current iterator position points to a valid item in the collection.
+Check if the current iterator position is valid.
+
+This method determines whether the current iterator position points to a valid item in the collection.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L288)
 
@@ -443,7 +488,9 @@ public function withItems(
 ): static
 ```
 
-Copy the collection and add items to the copy. The copy holds this collection's items followed by the provided ones. Unlike add(), this leaves the collection itself unchanged.
+Copy the collection and add items to the copy.
+
+The copy holds this collection's items followed by the provided ones. Unlike add(), this leaves the collection itself unchanged.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/IndexedCollectionInterface.php#L302)
 

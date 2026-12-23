@@ -1,6 +1,8 @@
 # HttpResponseReceivedEvent
 
-Event fired when an HTTP response is received from the OpenFGA API. This event contains both the request and response for complete telemetry tracking. The request shows the values of the Authorization, Proxy-Authorization and Cookie headers as '[redacted]'.
+Event fired when an HTTP response is received from the OpenFGA API.
+
+This event contains both the request and response for complete telemetry tracking. The request shows the values of the Authorization, Proxy-Authorization and Cookie headers as '[redacted]'.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>

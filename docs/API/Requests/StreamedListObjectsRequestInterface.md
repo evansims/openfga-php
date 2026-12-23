@@ -1,6 +1,8 @@
 # StreamedListObjectsRequestInterface
 
-Request interface for streaming objects that a user has a specific relationship with. This request finds all objects of a given type where the specified user has the requested relationship, but returns them as a stream for processing large result sets efficiently. It's useful for building resource lists, dashboards, or any interface that shows what a user can access when dealing with large datasets.
+Request interface for streaming objects that a user has a specific relationship with.
+
+This request finds all objects of a given type where the specified user has the requested relationship, but returns them as a stream for processing large result sets efficiently. It's useful for building resource lists, dashboards, or any interface that shows what a user can access when dealing with large datasets.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -117,7 +119,11 @@ Get the relation name for this request.
 public function getRequest(StreamFactoryInterface $streamFactory): RequestContext
 ```
 
-Build a request context for HTTP execution. Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation. The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
+Build a request context for HTTP execution.
+
+Transforms the request object into a standardized HTTP request context that can be executed by the OpenFGA HTTP client. This method handles all aspects of request preparation including parameter serialization, URL construction, header configuration, and body stream creation.
+
+The method validates that all required parameters are present and properly formatted, serializes complex objects to JSON, constructs the appropriate API endpoint URL, and creates the necessary HTTP message body streams.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Requests/RequestInterface.php#L57)
 

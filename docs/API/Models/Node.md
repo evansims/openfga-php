@@ -1,6 +1,10 @@
 # Node
 
-Represents a node in the authorization evaluation tree structure. When OpenFGA evaluates complex authorization rules, it builds a tree of nodes representing different evaluation paths. Each node can contain unions, intersections, differences, or leaf computations that contribute to the final authorization decision. This is the fundamental building block for representing how authorization decisions are computed and provides insight into the evaluation process.
+Represents a node in the authorization evaluation tree structure.
+
+When OpenFGA evaluates complex authorization rules, it builds a tree of nodes representing different evaluation paths. Each node can contain unions, intersections, differences, or leaf computations that contribute to the final authorization decision.
+
+This is the fundamental building block for representing how authorization decisions are computed and provides insight into the evaluation process.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -79,7 +83,9 @@ public function __construct(
 public function getDifference(): ?OpenFGA\Models\UsersetTreeDifferenceInterface
 ```
 
-Get the difference operation for this node. The difference operation represents a set subtraction where users from one set are excluded from another set.
+Get the difference operation for this node.
+
+The difference operation represents a set subtraction where users from one set are excluded from another set.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Node.php#L64)
 
@@ -93,7 +99,9 @@ Get the difference operation for this node. The difference operation represents 
 public function getIntersection(): OpenFGA\Models\NodeInterface|OpenFGA\Models\NodeUnionInterface|null
 ```
 
-Get the intersection operation for this node. The intersection operation represents the common elements between multiple usersets in the authorization tree.
+Get the intersection operation for this node.
+
+The intersection operation represents the common elements between multiple usersets in the authorization tree.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Node.php#L73)
 
@@ -107,7 +115,9 @@ Get the intersection operation for this node. The intersection operation represe
 public function getLeaf(): ?OpenFGA\Models\LeafInterface
 ```
 
-Get the leaf node if this is a terminal node. Leaf nodes represent the actual users, computed usersets, or tuple-to-userset relationships at the end of the evaluation tree.
+Get the leaf node if this is a terminal node.
+
+Leaf nodes represent the actual users, computed usersets, or tuple-to-userset relationships at the end of the evaluation tree.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Node.php#L82)
 
@@ -121,7 +131,9 @@ Get the leaf node if this is a terminal node. Leaf nodes represent the actual us
 public function getName(): string
 ```
 
-Get the name identifier for this node. The name is used to identify the node within the authorization model and corresponds to relation names or other identifiers.
+Get the name identifier for this node.
+
+The name is used to identify the node within the authorization model and corresponds to relation names or other identifiers.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Node.php#L91)
 
@@ -135,7 +147,9 @@ Get the name identifier for this node. The name is used to identify the node wit
 public function getUnion(): OpenFGA\Models\NodeInterface|OpenFGA\Models\NodeUnionInterface|null
 ```
 
-Get the union operation for this node. The union operation represents the combination of multiple usersets where users from any of the sets are included in the result.
+Get the union operation for this node.
+
+The union operation represents the combination of multiple usersets where users from any of the sets are included in the result.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Node.php#L100)
 
@@ -163,7 +177,18 @@ Serialize the node to its JSON representation.
 public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model.
+
+This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service.
+
+Each model's schema defines:
+
+- Required and optional properties
+- Data types and format constraints
+- Nested object relationships
+- Validation rules and business logic constraints
+
+The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Node.php#L46)
 

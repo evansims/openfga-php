@@ -1,6 +1,8 @@
 # BatchTupleOperationInterface
 
-Interface for batch tuple operations. Defines the contract for organizing tuple writes and deletes into batches that can be processed efficiently while respecting API limitations.
+Interface for batch tuple operations.
+
+Defines the contract for organizing tuple writes and deletes into batches that can be processed efficiently while respecting API limitations.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -46,7 +48,9 @@ Interface for batch tuple operations. Defines the contract for organizing tuple 
 public function chunk(int $chunkSize = 100): array<BatchTupleOperationInterface>
 ```
 
-Split this operation into smaller chunks that respect API limits. If the operation doesn't require chunking, returns an array containing only this operation. Otherwise, splits the writes and deletes across multiple operations to stay within the specified chunk size.
+Split this operation into smaller chunks that respect API limits.
+
+If the operation doesn't require chunking, returns an array containing only this operation. Otherwise, splits the writes and deletes across multiple operations to stay within the specified chunk size.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/BatchTupleOperationInterface.php#L37)
 

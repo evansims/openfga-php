@@ -1,6 +1,10 @@
 # RelationMetadataCollection
 
-Collection implementation for OpenFGA relation metadata objects. This class provides a concrete implementation for managing keyed collections of relation metadata objects. Relation metadata provides additional context about relations defined in authorization model type definitions, including module information and source file details. The collection uses relation names as keys, enabling efficient retrieval of metadata for specific relations within a type definition.
+Collection implementation for OpenFGA relation metadata objects.
+
+This class provides a concrete implementation for managing keyed collections of relation metadata objects. Relation metadata provides additional context about relations defined in authorization model type definitions, including module information and source file details.
+
+The collection uses relation names as keys, enabling efficient retrieval of metadata for specific relations within a type definition.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -84,7 +88,9 @@ Create a collection from models by key.
 public function add(string $key, OpenFGA\Models\ModelInterface $item): static
 ```
 
-Add an item to the collection with the specified key. This method associates an item with a string key, allowing for named access to collection elements similar to an associative array.
+Add an item to the collection with the specified key.
+
+This method associates an item with a string key, allowing for named access to collection elements similar to an associative array.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollection.php#L145)
 
@@ -141,7 +147,9 @@ public function current(): OpenFGA\Models\ModelInterface
 public function get(string $key)
 ```
 
-Get an item by its string key. This method retrieves the item associated with the specified key. Returns null if no item is found with the given key.
+Get an item by its string key.
+
+This method retrieves the item associated with the specified key. Returns null if no item is found with the given key.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollection.php#L187)
 
@@ -161,7 +169,9 @@ Get an item by its string key. This method retrieves the item associated with th
 public function has(string $key): bool
 ```
 
-Check if a key exists in the collection. This method determines whether the collection contains an item associated with the specified key.
+Check if a key exists in the collection.
+
+This method determines whether the collection contains an item associated with the specified key.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollection.php#L196)
 
@@ -181,7 +191,9 @@ Check if a key exists in the collection. This method determines whether the coll
 public function isEmpty(): bool
 ```
 
-Check if the collection contains no items. This method provides a convenient way to test whether the collection is empty without needing to check the count.
+Check if the collection contains no items.
+
+This method provides a convenient way to test whether the collection is empty without needing to check the count.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollection.php#L205)
 
@@ -207,7 +219,9 @@ public function jsonSerialize(): array<string, mixed>
 public function key(): string
 ```
 
-Get the current iterator key. This method returns the current string key in the collection iteration. For keyed collections, this is always a string identifier.
+Get the current iterator key.
+
+This method returns the current string key in the collection iteration. For keyed collections, this is always a string identifier.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollection.php#L240)
 
@@ -227,7 +241,9 @@ Get the current iterator key. This method returns the current string key in the 
 public function next(): void
 ```
 
-Move the iterator to the next position. This method advances the internal iterator pointer to the next key-value pair in the collection.
+Move the iterator to the next position.
+
+This method advances the internal iterator pointer to the next key-value pair in the collection.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollection.php#L255)
 
@@ -241,7 +257,9 @@ Move the iterator to the next position. This method advances the internal iterat
 public function offsetExists(mixed $offset): bool
 ```
 
-Check if an offset exists in the collection. This method determines whether the collection contains an item with the specified key.
+Check if an offset exists in the collection.
+
+This method determines whether the collection contains an item with the specified key.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollection.php#L268)
 
@@ -324,7 +342,9 @@ public function offsetUnset(mixed $offset): void
 public function rewind(): void
 ```
 
-Reset the iterator to the beginning of the collection. This method moves the internal iterator pointer back to the first key-value pair in the collection.
+Reset the iterator to the beginning of the collection.
+
+This method moves the internal iterator pointer back to the first key-value pair in the collection.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollection.php#L328)
 
@@ -338,7 +358,9 @@ Reset the iterator to the beginning of the collection. This method moves the int
 public static function schema(): OpenFGA\Schemas\CollectionSchemaInterface
 ```
 
-Get the schema definition for this collection type. Returns the schema that defines the structure and validation rules for this collection, including the expected item type and constraints.
+Get the schema definition for this collection type.
+
+Returns the schema that defines the structure and validation rules for this collection, including the expected item type and constraints.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/RelationMetadataCollection.php#L41)
 
@@ -356,7 +378,9 @@ Get the schema definition for this collection type. Returns the schema that defi
 public function toArray(): array
 ```
 
-Convert the collection to a standard PHP associative array. This method creates a native PHP associative array containing all items in the collection, preserving their string keys and values.
+Convert the collection to a standard PHP associative array.
+
+This method creates a native PHP associative array containing all items in the collection, preserving their string keys and values.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollection.php#L338)
 
@@ -370,7 +394,9 @@ Convert the collection to a standard PHP associative array. This method creates 
 public function valid(): bool
 ```
 
-Check if the current iterator position is valid. This method determines whether the current iterator position points to a valid key-value pair in the collection.
+Check if the current iterator position is valid.
+
+This method determines whether the current iterator position points to a valid key-value pair in the collection.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/Collections/KeyedCollection.php#L357)
 

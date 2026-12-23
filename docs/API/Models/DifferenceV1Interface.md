@@ -1,6 +1,10 @@
 # DifferenceV1Interface
 
-Defines a difference operation between two usersets in authorization models. DifferenceV1 represents a set operation that computes "base minus subtract," effectively granting access to users in the base userset while explicitly denying access to users in the subtract userset. This enables complex authorization patterns like "all employees except contractors" or "organization members except suspended users." Use this interface when implementing authorization logic that requires explicit exclusion of certain users from a broader permission set.
+Defines a difference operation between two usersets in authorization models.
+
+DifferenceV1 represents a set operation that computes "base minus subtract," effectively granting access to users in the base userset while explicitly denying access to users in the subtract userset. This enables complex authorization patterns like "all employees except contractors" or "organization members except suspended users."
+
+Use this interface when implementing authorization logic that requires explicit exclusion of certain users from a broader permission set.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -42,7 +46,9 @@ Defines a difference operation between two usersets in authorization models. Dif
 public function getBase(): UsersetInterface
 ```
 
-Get the base userset from which users will be subtracted. This represents the initial set of users or relationships from which the subtract userset will be removed to compute the final difference.
+Get the base userset from which users will be subtracted.
+
+This represents the initial set of users or relationships from which the subtract userset will be removed to compute the final difference.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/DifferenceV1Interface.php#L31)
 
@@ -56,7 +62,9 @@ Get the base userset from which users will be subtracted. This represents the in
 public function getSubtract(): UsersetInterface
 ```
 
-Get the userset of users to subtract from the base userset. This represents the set of users or relationships that should be removed from the base userset to compute the final result of the difference operation.
+Get the userset of users to subtract from the base userset.
+
+This represents the set of users or relationships that should be removed from the base userset to compute the final result of the difference operation.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/DifferenceV1Interface.php#L41)
 
@@ -82,7 +90,18 @@ public function jsonSerialize(): array
 public static function schema(): SchemaInterface
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model.
+
+This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service.
+
+Each model's schema defines:
+
+- Required and optional properties
+- Data types and format constraints
+- Nested object relationships
+- Validation rules and business logic constraints
+
+The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/ModelInterface.php#L52)
 

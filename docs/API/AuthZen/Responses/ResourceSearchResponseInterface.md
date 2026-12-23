@@ -1,6 +1,8 @@
 # ResourceSearchResponseInterface
 
-The resources an AuthZEN resource search found, a page at a time. Read `getResults()` for the resources in this page and `getPage()` for the token of the next one. An empty next token means this is the last page. The SDK does not fetch further pages for you.
+The resources an AuthZEN resource search found, a page at a time.
+
+Read `getResults()` for the resources in this page and `getPage()` for the token of the next one. An empty next token means this is the last page. The SDK does not fetch further pages for you.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -46,7 +48,9 @@ public static function fromResponse(
 ): static
 ```
 
-Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ResponseInterface.php#L44)
 
@@ -86,7 +90,9 @@ Get the paging details of this page.
 public function getResults(): ResourcesInterface
 ```
 
-Get the resources in this page. The searched subject may perform the searched action on each resource.
+Get the resources in this page.
+
+The searched subject may perform the searched action on each resource.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Responses/ResourceSearchResponseInterface.php#L53)
 

@@ -18,13 +18,13 @@ The client's AuthZEN calls, which ask authorization questions in the OpenID Auth
 
 | Name | Description |
 |------|-------------|
-| [`AuthZenInterface`](./AuthZenInterface.md) | Ask OpenFGA authorization questions in the OpenID AuthZEN shape. AuthZEN is a standard API for... |
+| [`AuthZenInterface`](./AuthZenInterface.md) | Ask OpenFGA authorization questions in the OpenID AuthZEN shape. |
 
 ## Classes
 
 | Name | Description |
 |------|-------------|
-| [`AuthZen`](./AuthZen.md) | The client's AuthZEN calls, sent through the client's own HTTP service and schema validator. Get... |
+| [`AuthZen`](./AuthZen.md) | The client's AuthZEN calls, sent through the client's own HTTP service and schema validator. |
 
 ---
 

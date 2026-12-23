@@ -1,6 +1,8 @@
 # EvaluationsSemantic
 
-How an AuthZEN batch evaluation proceeds after each decision. By default every evaluation in a batch runs. Choose a short-circuit semantic when you only need to know whether any evaluation is denied, or whether any is permitted: the server stops at the first such decision.
+How an AuthZEN batch evaluation proceeds after each decision.
+
+By default every evaluation in a batch runs. Choose a short-circuit semantic when you only need to know whether any evaluation is denied, or whether any is permitted: the server stops at the first such decision.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>

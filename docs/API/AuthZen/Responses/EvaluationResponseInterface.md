@@ -1,6 +1,8 @@
 # EvaluationResponseInterface
 
-The answer to an AuthZEN access evaluation. Read `getDecision()` to learn whether the subject may perform the action on the resource, and `getContext()` for any details the server returned with it.
+The answer to an AuthZEN access evaluation.
+
+Read `getDecision()` to learn whether the subject may perform the action on the resource, and `getContext()` for any details the server returned with it.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -46,7 +48,9 @@ public static function fromResponse(
 ): static
 ```
 
-Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/ResponseInterface.php#L44)
 
@@ -86,7 +90,9 @@ Get the details the server returned with the decision.
 public function getDecision(): bool
 ```
 
-Get whether the subject may perform the action on the resource. A response without a decision reads as a denial.
+Get whether the subject may perform the action on the resource.
+
+A response without a decision reads as a denial.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/AuthZen/Responses/EvaluationResponseInterface.php#L51)
 

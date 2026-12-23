@@ -1,6 +1,10 @@
 # UserTypeFilter
 
-Represents a filter for limiting users by type and optional relation. UserTypeFilter allows you to constrain authorization queries to specific user types, optionally including only users that have a particular relation. This is useful for filtering results when listing users or performing authorization checks on specific user categories. Use this when you need to limit authorization operations to specific types of users in your system.
+Represents a filter for limiting users by type and optional relation.
+
+UserTypeFilter allows you to constrain authorization queries to specific user types, optionally including only users that have a particular relation. This is useful for filtering results when listing users or performing authorization checks on specific user categories.
+
+Use this when you need to limit authorization operations to specific types of users in your system.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -66,7 +70,9 @@ public function __construct(string $type, string|null $relation = null)
 public function getRelation(): ?string
 ```
 
-Get the relation of the usersets to return. When set, the request returns usersets such as 'group:engineering#member', for the type 'group' and the relation 'member', instead of single users.
+Get the relation of the usersets to return.
+
+When set, the request returns usersets such as 'group:engineering#member', for the type 'group' and the relation 'member', instead of single users.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UserTypeFilter.php#L56)
 
@@ -80,7 +86,9 @@ Get the relation of the usersets to return. When set, the request returns userse
 public function getType(): string
 ```
 
-Get the type of user to return. This is the type of the users in the answer, not of the object whose users are listed.
+Get the type of user to return.
+
+This is the type of the users in the answer, not of the object whose users are listed.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UserTypeFilter.php#L65)
 
@@ -106,7 +114,18 @@ public function jsonSerialize(): array
 public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model.
+
+This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service.
+
+Each model's schema defines:
+
+- Required and optional properties
+- Data types and format constraints
+- Nested object relationships
+- Validation rules and business logic constraints
+
+The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/UserTypeFilter.php#L41)
 

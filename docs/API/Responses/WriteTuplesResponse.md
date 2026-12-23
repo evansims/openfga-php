@@ -1,6 +1,8 @@
 # WriteTuplesResponse
 
-Response for tuple writing operations supporting both transactional and non-transactional modes. This response handles results from both transactional writes (all-or-nothing) and non-transactional writes (independent operations with detailed tracking).
+Response for tuple writing operations supporting both transactional and non-transactional modes.
+
+This response handles results from both transactional writes (all-or-nothing) and non-transactional writes (independent operations with detailed tracking).
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -85,7 +87,9 @@ public static function fromResponse(
 ): OpenFGA\Responses\WriteTuplesResponseInterface
 ```
 
-Create a response instance from an HTTP response. This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
+Create a response instance from an HTTP response.
+
+This method transforms a raw HTTP response from the OpenFGA API into a structured response object, validating and parsing the response data according to the expected schema. It handles both successful responses by parsing and validating the data, and error responses by throwing appropriate exceptions.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Responses/WriteTuplesResponse.php#L62)
 

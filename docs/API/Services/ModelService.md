@@ -1,6 +1,8 @@
 # ModelService
 
-Service implementation for managing OpenFGA authorization models. Provides business-focused operations for working with authorization models, including validation, convenience methods, and enhanced error handling. This service abstracts the underlying repository implementation and adds value through additional functionality.
+Service implementation for managing OpenFGA authorization models.
+
+Provides business-focused operations for working with authorization models, including validation, convenience methods, and enhanced error handling. This service abstracts the underlying repository implementation and adds value through additional functionality.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -61,7 +63,11 @@ Create a new model service instance.
 public function cloneModel(string $modelId): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Clone an authorization model as a new model. Reads the model through the service's repository and creates a copy of its type definitions, schema version and conditions through that same repository, so the copy gets a new ID in the store that repository serves. To copy a model into another store, read it here and create it with a service for that store. A repository failure is returned as it is. A read that does not answer with a GetAuthorizationModelResponseInterface holding a model is a ClientError::Serialization failure, and nothing is created.
+Clone an authorization model as a new model.
+
+Reads the model through the service's repository and creates a copy of its type definitions, schema version and conditions through that same repository, so the copy gets a new ID in the store that repository serves. To copy a model into another store, read it here and create it with a service for that store.
+
+A repository failure is returned as it is. A read that does not answer with a GetAuthorizationModelResponseInterface holding a model is a ClientError::Serialization failure, and nothing is created.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/ModelService.php#L56)
 
@@ -91,7 +97,9 @@ public function createModel(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Create a new authorization model with validation. Creates an immutable authorization model from the provided type definitions and optional conditions. The type definitions first go through validateModel(), and the server checks everything else.
+Create a new authorization model with validation.
+
+Creates an immutable authorization model from the provided type definitions and optional conditions. The type definitions first go through validateModel(), and the server checks everything else.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/ModelService.php#L85)
 
@@ -113,7 +121,9 @@ Create a new authorization model with validation. Creates an immutable authoriza
 public function findModel(string $modelId): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Find a specific authorization model by ID. Read a model back to inspect its types and relations. A failure is returned as the repository gives it.
+Find a specific authorization model by ID.
+
+Read a model back to inspect its types and relations. A failure is returned as the repository gives it.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/ModelService.php#L103)
 
@@ -133,7 +143,11 @@ Find a specific authorization model by ID. Read a model back to inspect its type
 public function getLatestModel(OpenFGA\Models\StoreInterface|string $store): FailureInterface|Success
 ```
 
-Get the most recent authorization model for a store. Retrieves the latest model version, which is typically the active model being used for authorization decisions. This is a convenience method that avoids needing to list all models and manually find the newest one. A service built over an HttpModelRepository works with that repository's store only: asking about another store returns a Failure and sends no request.
+Get the most recent authorization model for a store.
+
+Retrieves the latest model version, which is typically the active model being used for authorization decisions. This is a convenience method that avoids needing to list all models and manually find the newest one.
+
+A service built over an HttpModelRepository works with that repository's store only: asking about another store returns a Failure and sends no request.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/ModelService.php#L120)
 
@@ -163,7 +177,11 @@ public function listModels(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-List one page of a store's authorization models, newest first. To get the next page, call it again with the continuation token of the response, until that token is null or empty. The models() helper follows the pages for you. A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server, which returns 50 by default.
+List one page of a store's authorization models, newest first.
+
+To get the next page, call it again with the continuation token of the response, until that token is null or empty. The models() helper follows the pages for you.
+
+A page size below 1 asks for 1, one above 100 asks for 100, and null leaves it to the server, which returns 50 by default.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/ModelService.php#L169)
 
@@ -187,7 +205,9 @@ public function validateModel(
 ): OpenFGA\Results\FailureInterface|OpenFGA\Results\SuccessInterface
 ```
 
-Validate type definitions before creating a model. Catch two mistakes without a request: no type definitions at all, and two with the same type name. Everything else, such as a relation that names an unknown type, is checked by the server when you create the model.
+Validate type definitions before creating a model.
+
+Catch two mistakes without a request: no type definitions at all, and two with the same type name. Everything else, such as a relation that names an unknown type, is checked by the server when you create the model.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Services/ModelService.php#L180)
 

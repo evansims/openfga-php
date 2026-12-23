@@ -1,6 +1,8 @@
 # HttpClientInterface
 
-HTTP client interface for sending HTTP requests. This interface abstracts the HTTP client implementation, allowing different HTTP clients to be used interchangeably. It follows the PSR-18 HTTP Client standard for compatibility.
+HTTP client interface for sending HTTP requests.
+
+This interface abstracts the HTTP client implementation, allowing different HTTP clients to be used interchangeably. It follows the PSR-18 HTTP Client standard for compatibility.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>

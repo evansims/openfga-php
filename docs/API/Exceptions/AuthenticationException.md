@@ -1,6 +1,8 @@
 # AuthenticationException
 
-Authentication-related exception for the OpenFGA SDK. Thrown when authentication failures occur, such as expired or invalid tokens. Provides detailed context about the authentication failure including the specific error type and any associated HTTP request/response information.
+Authentication-related exception for the OpenFGA SDK.
+
+Thrown when authentication failures occur, such as expired or invalid tokens. Provides detailed context about the authentication failure including the specific error type and any associated HTTP request/response information.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -53,7 +55,9 @@ public function __construct(
 )
 ```
 
-Create a new AuthenticationException instance. Constructs an AuthenticationException with the specified error type and context. The exception message is automatically generated from the error type unless a custom message is provided in the context.
+Create a new AuthenticationException instance.
+
+Constructs an AuthenticationException with the specified error type and context. The exception message is automatically generated from the error type unless a custom message is provided in the context.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Exceptions/AuthenticationException.php#L39)
 
@@ -77,7 +81,9 @@ Create a new AuthenticationException instance. Constructs an AuthenticationExcep
 public function context(): array<string, mixed>
 ```
 
-Get additional context information about the exception. Provides access to contextual data that was available when the exception occurred, such as parameter values, configuration details, API response data, or other relevant debugging information. This context is essential for understanding the circumstances that led to the error and can be used for logging, debugging, and error reporting.
+Get additional context information about the exception.
+
+Provides access to contextual data that was available when the exception occurred, such as parameter values, configuration details, API response data, or other relevant debugging information. This context is essential for understanding the circumstances that led to the error and can be used for logging, debugging, and error reporting.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Exceptions/ExceptionTrait.php#L32)
 
@@ -157,7 +163,9 @@ public function getTraceAsString(): string
 public function kind(): OpenFGA\Exceptions\ClientError|OpenFGA\Exceptions\AuthenticationError|OpenFGA\Exceptions\ConfigurationError|OpenFGA\Exceptions\NetworkError|OpenFGA\Exceptions\SerializationError
 ```
 
-Get the specific error category for this exception. Returns the error classification that indicates the general category of the problem (authentication, configuration, network, etc.), allowing for categorized error handling and reporting. This categorization helps applications implement appropriate retry logic, user messaging, and error recovery strategies based on the type of failure.
+Get the specific error category for this exception.
+
+Returns the error classification that indicates the general category of the problem (authentication, configuration, network, etc.), allowing for categorized error handling and reporting. This categorization helps applications implement appropriate retry logic, user messaging, and error recovery strategies based on the type of failure.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Exceptions/ExceptionTrait.php#L40)
 
@@ -171,7 +179,9 @@ Get the specific error category for this exception. Returns the error classifica
 public function previous(): ?Throwable
 ```
 
-Get the previous exception that caused this one. Provides access to the exception chain for cases where this exception was triggered by another underlying exception. This maintains the full context of error propagation and is essential for root cause analysis when exceptions are wrapped or transformed during processing.
+Get the previous exception that caused this one.
+
+Provides access to the exception chain for cases where this exception was triggered by another underlying exception. This maintains the full context of error propagation and is essential for root cause analysis when exceptions are wrapped or transformed during processing.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Exceptions/ExceptionTrait.php#L48)
 
@@ -185,7 +195,9 @@ Get the previous exception that caused this one. Provides access to the exceptio
 public function request(): ?Psr\Http\Message\RequestInterface
 ```
 
-Get the HTTP request associated with this exception. Returns the PSR-7 HTTP request that was being processed when this exception occurred. This is particularly useful for debugging API call failures, allowing developers to inspect the request URL, headers, body, and method that led to the error condition.
+Get the HTTP request associated with this exception.
+
+Returns the PSR-7 HTTP request that was being processed when this exception occurred. This is particularly useful for debugging API call failures, allowing developers to inspect the request URL, headers, body, and method that led to the error condition.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Exceptions/ExceptionTrait.php#L56)
 
@@ -199,7 +211,9 @@ Get the HTTP request associated with this exception. Returns the PSR-7 HTTP requ
 public function response(): ?Psr\Http\Message\ResponseInterface
 ```
 
-Get the HTTP response associated with this exception. Returns the PSR-7 HTTP response that was received when this exception occurred, providing access to status codes, headers, and response body for debugging. This is especially valuable for understanding API-level failures and can contain detailed error messages from the OpenFGA service.
+Get the HTTP response associated with this exception.
+
+Returns the PSR-7 HTTP response that was received when this exception occurred, providing access to status codes, headers, and response body for debugging. This is especially valuable for understanding API-level failures and can contain detailed error messages from the OpenFGA service.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Exceptions/ExceptionTrait.php#L64)
 

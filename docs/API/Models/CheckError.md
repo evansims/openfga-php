@@ -1,6 +1,8 @@
 # CheckError
 
-The error OpenFGA reports for one check of a batch check. A check inside `batchCheck()` that the server cannot answer comes back with this error in place of an answer. It holds the server's message and an input error or internal error code, each as the server sent it.
+The error OpenFGA reports for one check of a batch check.
+
+A check inside `batchCheck()` that the server cannot answer comes back with this error in place of an answer. It holds the server's message and an input error or internal error code, each as the server sent it.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -75,7 +77,9 @@ Create the error of one check.
 public static function fromArray(array<array-key, mixed> $data): static
 ```
 
-Create the error from the fields the server sent. Each of `message`, `input_error` and `internal_error` is kept when it is a string and read as null otherwise. Any other field is ignored.
+Create the error from the fields the server sent.
+
+Each of `message`, `input_error` and `internal_error` is kept when it is a string and read as null otherwise. Any other field is ignored.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckError.php#L52)
 
@@ -95,7 +99,9 @@ Create the error from the fields the server sent. Each of `message`, `input_erro
 public function getInputError(): ?string
 ```
 
-Get the code the server gives when the check itself was wrong. The server sets this code when it rejects the check as asked, for example because it names a relation the model does not define, or a type the model does not know. Retrying the same check fails the same way; correct the check or the model instead.
+Get the code the server gives when the check itself was wrong.
+
+The server sets this code when it rejects the check as asked, for example because it names a relation the model does not define, or a type the model does not know. Retrying the same check fails the same way; correct the check or the model instead.
 
 **Report a check of a batch that the server refused:**
 
@@ -121,7 +127,9 @@ if (null !== $code) {
 public function getInternalError(): ?string
 ```
 
-Get the code the server gives when it failed to answer the check. The server sets this code when the check was valid but the server could not finish it, for example because it ran out of time or hit an internal fault. The same check may succeed when you send it again.
+Get the code the server gives when it failed to answer the check.
+
+The server sets this code when the check was valid but the server could not finish it, for example because it ran out of time or hit an internal fault. The same check may succeed when you send it again.
 
 **Collect the checks of a batch that the server failed to answer, to send again:**
 
@@ -143,7 +151,9 @@ if (null !== $result->getError()?->getInternalError()) {
 public function getMessage(): ?string
 ```
 
-Get the server's description of what went wrong. Use this text in logs and diagnostics. It explains the failure in words, for example which relation was not found, while the codes say what kind of failure it was. It is the server's text exactly as sent, so it can be long and can hold control characters, such as line breaks and terminal escape sequences: cut and escape it before it goes to a log or a terminal.
+Get the server's description of what went wrong.
+
+Use this text in logs and diagnostics. It explains the failure in words, for example which relation was not found, while the codes say what kind of failure it was. It is the server's text exactly as sent, so it can be long and can hold control characters, such as line breaks and terminal escape sequences: cut and escape it before it goes to a log or a terminal.
 
 **Log why a check of a batch failed:**
 
@@ -181,7 +191,18 @@ public function jsonSerialize(): array
 public static function schema(): OpenFGA\Schemas\SchemaInterface
 ```
 
-Get the schema definition for this model. This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service. Each model's schema defines: - Required and optional properties - Data types and format constraints - Nested object relationships - Validation rules and business logic constraints The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
+Get the schema definition for this model.
+
+This method returns the schema that defines the structure, validation rules, and serialization behavior for this model class. The schema is used for data validation, transformation, and ensuring consistency across API operations with the OpenFGA service.
+
+Each model's schema defines:
+
+- Required and optional properties
+- Data types and format constraints
+- Nested object relationships
+- Validation rules and business logic constraints
+
+The schema system enables the SDK to automatically validate incoming data, transform between different representations, and ensure compliance with the OpenFGA API specification.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Models/CheckError.php#L65)
 

@@ -1,6 +1,10 @@
 # TelemetryFactory
 
-Factory for creating telemetry providers with OpenTelemetry integration. This factory provides convenient methods for setting up observability with the OpenFGA SDK. It handles the conditional creation of OpenTelemetry providers when the dependencies are available, and falls back to null when they are not. The factory follows the principle of graceful degradation, ensuring that the SDK remains functional even when OpenTelemetry is not installed or configured in the host application.
+Factory for creating telemetry providers with OpenTelemetry integration.
+
+This factory provides convenient methods for setting up observability with the OpenFGA SDK. It handles the conditional creation of OpenTelemetry providers when the dependencies are available, and falls back to null when they are not.
+
+The factory follows the principle of graceful degradation, ensuring that the SDK remains functional even when OpenTelemetry is not installed or configured in the host application.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -32,7 +36,11 @@ public static function create(
 ): TelemetryInterface|null
 ```
 
-Create a telemetry provider using OpenTelemetry if available. Attempts to create an OpenTelemetry-based telemetry provider using the global tracer and meter providers. If OpenTelemetry classes are not available or not configured, returns null. This method uses class_exists checks to determine availability rather than try-catch blocks, providing better performance when OpenTelemetry is not installed.
+Create a telemetry provider using OpenTelemetry if available.
+
+Attempts to create an OpenTelemetry-based telemetry provider using the global tracer and meter providers. If OpenTelemetry classes are not available or not configured, returns null.
+
+This method uses class_exists checks to determine availability rather than try-catch blocks, providing better performance when OpenTelemetry is not installed.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Observability/TelemetryFactory.php#L41)
 

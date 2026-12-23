@@ -1,6 +1,8 @@
 # ValidationService
 
-Service for validating data against schemas. This service encapsulates validation logic, separating it from object construction concerns in SchemaValidator. It provides validation for both complete data structures and individual properties, with detailed error reporting.
+Service for validating data against schemas.
+
+This service encapsulates validation logic, separating it from object construction concerns in SchemaValidator. It provides validation for both complete data structures and individual properties, with detailed error reporting.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -81,7 +83,9 @@ Register a schema for validation.
 public function validate(mixed $data, string $className): array<string, mixed>
 ```
 
-Validate data against a schema. Validates the provided data against the schema for the specified class. This method only validates structure and types, it does not construct objects.
+Validate data against a schema.
+
+Validates the provided data against the schema for the specified class. This method only validates structure and types, it does not construct objects.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/ValidationService.php#L65)
 

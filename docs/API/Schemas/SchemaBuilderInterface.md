@@ -1,6 +1,22 @@
 # SchemaBuilderInterface
 
-Interface for building schema definitions using the builder pattern. This interface provides a fluent API for constructing schema definitions that describe the structure and validation rules for OpenFGA model objects. The builder pattern allows for easy, readable schema creation with method chaining. Schema builders support all common data types including strings, integers, booleans, dates, arrays, and complex objects. Each property can be configured with validation rules such as required status, default values, format constraints, and enumeration restrictions. Example usage: ```php $schema = $builder ->string('name', required: true) ->integer('age', required: false, default: 0) ->object('address', Address::class, required: true) ->register(); ``` The built schemas are automatically registered in the SchemaRegistry for use during validation and object transformation throughout the OpenFGA system.
+Interface for building schema definitions using the builder pattern.
+
+This interface provides a fluent API for constructing schema definitions that describe the structure and validation rules for OpenFGA model objects. The builder pattern allows for easy, readable schema creation with method chaining.
+
+Schema builders support all common data types including strings, integers, booleans, dates, arrays, and complex objects. Each property can be configured with validation rules such as required status, default values, format constraints, and enumeration restrictions.
+
+Example usage:
+
+```php
+$schema = $builder
+    ->string('name', required: true)
+    ->integer('age', required: false, default: 0)
+    ->object('address', Address::class, required: true)
+    ->register();
+```
+
+The built schemas are automatically registered in the SchemaRegistry for use during validation and object transformation throughout the OpenFGA system.
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -201,7 +217,9 @@ Add an object property to the schema.
 public function register(): Schema
 ```
 
-Build and register the schema. Creates a Schema instance with all defined properties and registers it in the SchemaRegistry for use in validation.
+Build and register the schema.
+
+Creates a Schema instance with all defined properties and registers it in the SchemaRegistry for use in validation.
 
 [View source](https://github.com/evansims/openfga-php/blob/main/src/Schemas/SchemaBuilderInterface.php#L116)
 
