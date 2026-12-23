@@ -791,7 +791,7 @@ final class DocumentationGenerator
         }
 
         $examples = [];
-        $lines = explode("\n", $docComment);
+        $lines = explode("\n", preg_replace('~\*/\s*$~', '', $docComment) ?? $docComment);
         $currentExample = null;
         $inExample = false;
 

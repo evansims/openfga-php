@@ -370,6 +370,12 @@ describe('Documentation Generator methods', function (): void {
             ->and($list)->toContain('`list`&lt;`T`&gt; — The results, in order');
     });
 
+    test('show an example that ends the docblock without the end of the comment', function (): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/WidgetFeed.md');
+
+        expect($content)->toContain("**Loading the rows again:**\n\n```php\n\$feed->reload();\n```\n");
+    });
+
     test('name a class their file imports under another name in full in the signature', function (): void {
         $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/WidgetListInterface.md');
 

@@ -55,6 +55,9 @@ final class WidgetFeed
 
     /**
      * Load every row again.
+     *
+     * @example Loading the rows again
+     * $feed->reload();
      */
     public function reload(): void
     {
