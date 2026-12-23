@@ -85,6 +85,8 @@ Each class page contains:
 
 A type is the documented one, such as `array{name: string}` or `callable(Store): bool`, where the docblock is more precise than the signature. On the page of a class that extends or implements a generic one, a template is replaced with the class it stands for. A class takes from its interface the types and exceptions its own docblock leaves out.
 
+Descriptions are Markdown, and a page keeps the structure a docblock gives them: paragraphs, headings, lists, and fenced or indented code blocks. The lines of one paragraph or list item are joined. A table cell is one line, so its paragraphs and list items are separated with `<br>`. The namespace pages and `API-Index.md` show only the first paragraph of a class description, cut at 100 and 120 characters.
+
 The default value of a `#[SensitiveParameter]` is shown as the source writes it and never evaluated, so a constant appears by its name.
 
 Methods and constructors that are private, protected or marked `@internal`, other magic methods, and the methods PHP itself gives an enum (`cases()`, `from()` and `tryFrom()`), aren't listed.

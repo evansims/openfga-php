@@ -20,6 +20,8 @@ require_once $autoloader;
 
 require_once __DIR__ . '/../CommandLine.php';
 
+require_once __DIR__ . '/DocblockText.php';
+
 require_once __DIR__ . '/DocumentationGenerator.php';
 
 if (PHP_SAPI === 'cli' && isset($argv[0]) && __FILE__ === realpath($argv[0])) {

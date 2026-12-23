@@ -78,7 +78,7 @@ use function strlen;
  */
 final class DocumentationGenerator
 {
-    private const string CODE_SPAN_OR_SPECIAL = '/(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)|[&<>|]/';
+    private const string CODE_OR_SPECIAL = '/' . DocblockText::CODE_BLOCK . '|(?<!`)(`+)(?!`).+?(?<!`)\2(?!`)|[&<>|]/m';
 
     /**
      * Matches the namespace section of a class page, or the component count of a namespace page.
@@ -214,10 +214,6 @@ final class DocumentationGenerator
             // Add blank line after headers if missing
             ['/(#{1,6}\s[^\n]+)\n(?!\n)/', "$1\n\n"],
 
-            // Ensure proper spacing around code blocks, every one of which opens with ```php
-            ['/(?<!\n)\n(```php)/', "\n\n$1"],
-            ['/(```[^\n]*(?:\n(?!```)[^\n]*)*\n```)\n(?!\n)/', "$1\n\n"],
-
             // Remove blank lines that are just whitespace
             ['/\n[ \t]+\n/', "\n\n"],
 
@@ -226,9 +222,6 @@ final class DocumentationGenerator
 
             // Fix spacing issues with consecutive headers (h2 followed by h3, h4, etc.)
             ['/(#{2}\s[^\n]+)\n\n\n(#{3,6}\s)/', "$1\n\n$2"],
-
-            // Specific cleanup for method sections - ensure consistent spacing
-            ['/(\n#{4}\s[^\n]+)\n\n\n(```php)/', "$1\n\n$2"],
 
             // Final pass: ensure we never have more than one blank line anywhere
             // BUT preserve table structure by NOT adding blank lines between table rows
@@ -305,7 +298,7 @@ final class DocumentationGenerator
                 'name' => $reflection->getShortName(),
                 'fullName' => $className,
                 'type' => $this->getClassType($reflection),
-                'description' => $this->extractDescriptionFromDocComment($this->docText($reflection->getDocComment())),
+                'description' => $this->summaryOf($reflection),
                 'file' => $reflection->getShortName() . '.md',
             ];
         }
@@ -381,6 +374,8 @@ final class DocumentationGenerator
      * - Ensures proper spacing around headers and sections
      * - Normalizes line endings
      *
+     * Code blocks are set aside first and put back as written, with a blank line on each side.
+     *
      * @param  string $content Raw markdown content
      * @return string Cleaned markdown content
      */
@@ -424,11 +419,22 @@ final class DocumentationGenerator
         // Join lines back together
         $content = implode("\n", $cleanedLines);
 
-        // Apply additional cleanup patterns
-        $content = $this->applyMarkdownCleanupPatterns($content);
+        $blocks = [];
+        $content = preg_replace_callback(
+            '/' . DocblockText::CODE_BLOCK . '/m',
+            /** @param array{0: string} $matches */
+            static function (array $matches) use (&$blocks): string {
+                $token = "\u{1}" . \count($blocks) . "\u{1}";
+                [$blocks[$token]] = $matches;
 
-        // Format tables for better readability
-        return $this->formatTables($content);
+                return "\n{$token}\n";
+            },
+            $content,
+        ) ?? $content;
+
+        $content = $this->formatTables($this->applyMarkdownCleanupPatterns($content));
+
+        return rtrim(strtr($content, $blocks), "\n") . "\n";
     }
 
     /**
@@ -637,7 +643,7 @@ final class DocumentationGenerator
     }
 
     /**
-     * List the lines of a docblock without its comment marks and the spaces around each line.
+     * List the lines of a docblock without its comment marks, keeping the indentation of the text after them.
      *
      * @param  string       $docComment
      * @return list<string>
@@ -645,7 +651,7 @@ final class DocumentationGenerator
     private function docLines(string $docComment): array
     {
         return array_map(
-            static fn (string $line): string => trim(preg_replace('~^\s*(?:/\*\*|\*(?!/))|\*/\s*$~', '', $line) ?? $line),
+            static fn (string $line): string => rtrim(preg_replace('~^\s*(?:(?:/\*\*|\*(?!/)) ?)?|\*/\s*$~', '', $line) ?? $line),
             explode("\n", $docComment),
         );
     }
@@ -656,16 +662,16 @@ final class DocumentationGenerator
     }
 
     /**
-     * Escape text for a Markdown page: angle brackets, ampersands and pipes outside code spans.
+     * Escape text for a Markdown page: angle brackets, ampersands and pipes outside code spans and code blocks.
      *
-     * Markdown shows the content of a code span as written, so an entity there would be visible.
+     * Markdown shows the content of code as written, so an entity there would be visible.
      *
      * @param string $text
      */
     private function escapeMarkdown(string $text): string
     {
         return preg_replace_callback(
-            self::CODE_SPAN_OR_SPECIAL,
+            self::CODE_OR_SPECIAL,
             /** @param array{0: string} $matches */
             static fn (array $matches): string => match ($matches[0]) {
                 '&' => '&amp;',
@@ -681,11 +687,24 @@ final class DocumentationGenerator
     /**
      * Escape text for a cell of a Markdown table, where a pipe ends the cell even inside a code span.
      *
+     * A cell is one line, so a line break stands between its paragraphs, list items and lines of code.
+     *
      * @param string $text
      */
     private function escapeTableCell(string $text): string
     {
-        return str_replace('|', '\|', $this->escapeMarkdown($text));
+        $text = preg_replace_callback(
+            '/' . DocblockText::CODE_BLOCK . '/m',
+            /** @param array{0: string} $matches */
+            static fn (array $matches): string => preg_replace(
+                ['/\A.*\n|\n.*\z/', '/^\s*(\S.*)$/m'],
+                ['', '`$1`'],
+                $matches[0],
+            ) ?? $matches[0],
+            $text,
+        ) ?? $text;
+
+        return str_replace(["\n", '|'], ['<br>', '\|'], $this->escapeMarkdown(preg_replace('/\s*\n\s*/', "\n", $text) ?? $text));
     }
 
     /**
@@ -704,22 +723,7 @@ final class DocumentationGenerator
         $first = array_key_first($nonBlankLines);
         $codeLines = array_slice($codeLines, $first, array_key_last($nonBlankLines) - $first + 1);
 
-        // Find minimum indentation (excluding empty lines)
-        $minIndent = PHP_INT_MAX;
-
-        foreach ($nonBlankLines as $line) {
-            $minIndent = min($minIndent, strlen($line) - strlen(ltrim($line)));
-        }
-
-        // Remove common indentation and normalize
-        if (0 < $minIndent) {
-            $codeLines = array_map(
-                static fn (string $line): string => '' === trim($line) ? '' : substr($line, $minIndent),
-                $codeLines,
-            );
-        }
-
-        return implode("\n", $codeLines);
+        return implode("\n", DocblockText::dedent($codeLines));
     }
 
     /**
@@ -761,21 +765,24 @@ final class DocumentationGenerator
         return var_export($value, true);
     }
 
+    /**
+     * Read the description of a docblock, up to its first tag, as Markdown with the structure the docblock has.
+     *
+     * @param string $docComment
+     */
     private function extractDescriptionFromDocComment(string $docComment): string
     {
         $description = [];
 
         foreach ($this->docLines($docComment) as $line) {
-            if (str_starts_with($line, '@')) {
+            if (str_starts_with(ltrim($line), '@')) {
                 break;
             }
 
-            if ('' !== $line) {
-                $description[] = $line;
-            }
+            $description[] = $line;
         }
 
-        return implode(' ', $description);
+        return DocblockText::format($description);
     }
 
     /**
@@ -853,7 +860,7 @@ final class DocumentationGenerator
      */
     private function extractReturnDescription(string $docComment): string
     {
-        return $this->withoutType($this->tagTexts($docComment, 'return')[0] ?? '');
+        return DocblockText::formatTag($this->withoutType($this->tagTexts($docComment, 'return')[0] ?? ''));
     }
 
     private function extractReturnTypeFromDocComment(string $docComment): ?string
@@ -881,7 +888,7 @@ final class DocumentationGenerator
                 $type = $this->convertToMarkdownLink($this->typeOf($text), $namespace, $currentFilePath, $imports);
                 $throws[] = [
                     'typeDisplay' => $this->escapeMarkdown($type),
-                    'description' => $this->withoutType($text),
+                    'description' => DocblockText::formatTag($this->withoutType($text)),
                 ];
             }
         }
@@ -1503,10 +1510,7 @@ final class DocumentationGenerator
                 'name' => $reflection->getShortName(),
                 'fullName' => $className,
                 'namespace' => $reflection->getNamespaceName(),
-                'description' => $this->truncateDescription(
-                    $this->extractDescriptionFromDocComment($this->docText($reflection->getDocComment())),
-                    120,
-                ),
+                'description' => $this->truncateDescription($this->summaryOf($reflection), 120),
                 'link' => $this->getComponentLink($className),
             ];
 
@@ -2362,7 +2366,17 @@ final class DocumentationGenerator
     }
 
     /**
-     * Read the text of each tag of one name, with the lines it continues on joined to its first.
+     * Read the first paragraph of a class's description, for the indexes, which show each class on one line.
+     *
+     * @param ReflectionClass<object> $class
+     */
+    private function summaryOf(ReflectionClass $class): string
+    {
+        return DocblockText::summary($this->extractDescriptionFromDocComment($this->docText($class->getDocComment())));
+    }
+
+    /**
+     * Read the text of each tag of one name, with the lines it continues on as the docblock has them.
      *
      * A tag runs to the next tag or the end of the docblock.
      *
@@ -2376,14 +2390,14 @@ final class DocumentationGenerator
         $current = null;
 
         foreach ([...$this->docLines($docComment), '@end'] as $line) {
-            if (1 === preg_match('/^@([\w-]+)(.*)$/', $line, $matches)) {
+            if (1 === preg_match('/^\s*@([\w-]+)(.*)$/', $line, $matches)) {
                 if (null !== $current) {
                     $texts[] = trim($current);
                 }
 
                 $current = $tag === $matches[1] ? $matches[2] : null;
-            } elseif (null !== $current && '' !== $line) {
-                $current .= ' ' . $line;
+            } elseif (null !== $current) {
+                $current .= "\n" . $line;
             }
         }
 
@@ -2425,7 +2439,7 @@ final class DocumentationGenerator
         $docComment = $this->docText($class->getDocComment());
 
         foreach ([...$this->tagTexts($docComment, 'extends'), ...$this->tagTexts($docComment, 'implements')] as $text) {
-            if (1 === preg_match('/^([\w\\\\]+)<(.+)>$/', $text, $matches)) {
+            if (1 === preg_match('/^([\w\\\\]+)<(.+)>$/', $this->typeOf($text), $matches)) {
                 foreach ($this->splitType($matches[2], ',') as $position => $argument) {
                     $name = $names[$this->shortName($matches[1])][$position] ?? null;
 
@@ -2523,10 +2537,10 @@ final class DocumentationGenerator
 
         foreach ($this->tagTexts($this->docText($method->getDocComment()), 'param') as $text) {
             if (
-                1 === preg_match('/^[&.]*\$(\w+)\s*(.*)$/', $this->withoutType($text), $matches)
+                1 === preg_match('/^[&.]*\$(\w+)\s*(.*)$/s', $this->withoutType($text), $matches)
                 && in_array($matches[1], $names, true)
             ) {
-                $descriptions[$matches[1]] = $matches[2];
+                $descriptions[$matches[1]] = DocblockText::formatTag($matches[2]);
             }
         }
 

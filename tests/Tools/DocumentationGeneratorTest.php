@@ -9,7 +9,7 @@ use LogicException;
 use OpenFGA\Client;
 use OpenFGA\Models\Enums\Consistency;
 use OpenFGA\Tests\Support\DocumentationGenerator\{Widget, WidgetSize};
-use OpenFGA\Tools\DocumentationGenerator;
+use OpenFGA\Tools\{DocblockText, DocumentationGenerator};
 use PHPUnit\Framework\{Assert, Exception, ExpectationFailedException};
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -19,6 +19,7 @@ use Symfony\Component\Finder\Exception\DirectoryNotFoundException;
 use Twig\Error\{LoaderError, RuntimeError, SyntaxError};
 
 use function array_keys;
+use function explode;
 use function file_exists;
 use function file_get_contents;
 use function ob_end_clean;
@@ -447,6 +448,124 @@ describe('Documentation Generator constructors', function (): void {
     })->with([
         'private' => ['WidgetBoard.md', 'blank'],
         '@internal' => ['WidgetSession.md', 'end'],
+    ]);
+});
+
+describe('Documentation Generator description structure', function (): void {
+    afterEach(function (): void {
+        TemporaryDirectories::removeAll();
+    });
+
+    test('keeps the paragraphs, headings, numbered lists and fenced code of a class', function (): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/WidgetGuide.md');
+
+        expect($content)->toStartWith(<<<'MD'
+            # WidgetGuide
+
+            Explains how to place widgets on a dashboard.
+
+            A dashboard holds R&amp;D's widgets, each smaller than &lt;main&gt;.
+
+            ## Placing a widget
+
+            Place the widget:
+
+            1. Pick a slot, as `left|right` or &lt;none&gt;
+            2. Call the board
+
+               A slot that is taken stays as it is.
+
+            ```php
+            $board = WidgetBoard::blank();
+
+
+            # The <first> slot
+            $board->place($widget)
+                ->in('left' | 'right');
+            ```
+
+            Any other slot is refused.
+
+            <details>
+            MD);
+    });
+
+    test('keeps the nested lists and indented code of a method', function (): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/WidgetGuide.md');
+
+        expect($content)->toContain(<<<'MD'
+            Place a widget in a slot.
+
+            Note: The board refuses a slot that is taken.
+
+            Slots:
+
+            - Left:
+              - top
+              - bottom, below the fold
+            - Right
+
+            As text:
+
+            ```
+            place left
+              top
+
+            place right
+            ```
+
+            Slots stay in order.
+            MD);
+    });
+
+    test('keeps the lists and paragraphs of @return and @throws', function (): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/WidgetGuide.md');
+
+        expect($content)->toContain(<<<'MD'
+            `bool` — whether the widget was placed:
+
+            - true, in the slot
+            - false, nowhere
+
+            A full board places none
+            MD)
+            ->and($content)->toContain(<<<'MD'
+                - `InvalidArgumentException` — if the slot:
+
+                  - is &lt;unknown&gt;
+                  - is taken
+
+                  Nothing is placed then
+                MD);
+    });
+
+    test('becomes line breaks in a table cell, which is one line', function (): void {
+        $content = (string) file_get_contents(widgetDocs() . '/Tests/Support/DocumentationGenerator/WidgetGuide.md');
+
+        expect($content)->toContain('| The slot, one of:<br>- left, the default side<br>- right |')
+            ->and($content)->toContain(
+                '| Shown when no guide fits.<br>Covers:<br>- the left &#124; right slots<br>- the header<br>`left \\| right` |',
+            );
+    });
+
+    test('is left out of the indexes, which show the first paragraph', function (string $index): void {
+        expect(file_get_contents(widgetDocs() . $index))->toMatch('/WidgetGuide\.md\) .*\| Explains how to place widgets on a dashboard\. +\|/');
+    })->with([
+        'the namespace' => ['/Tests/Support/DocumentationGenerator/README.md'],
+        'the whole API' => ['/API-Index.md'],
+    ]);
+
+    test('follows the lines of the docblock', function (string $docblock, string $markdown): void {
+        expect(DocblockText::format(explode("\n", $docblock)))->toBe($markdown);
+    })->with([
+        'a paragraph that wraps before a number' => ["Added in version\n2. It stays.", 'Added in version 2. It stays.'],
+        'a list right after a paragraph' => ["Slots:\n* left\n* right\nside", "Slots:\n\n* left\n* right side"],
+        'a list with blank lines between its items' => ["- left\n\n- right", "- left\n\n- right"],
+        'code inside a list item' => ["- left:\n  ~~~\n  a\n  ~~~\n- right", "- left:\n\n  ~~~\n  a\n  ~~~\n\n- right"],
+        'indented code at the end' => ["Run:\n\n    a\n\n      b\n\n", "Run:\n\n```\na\n\n  b\n```"],
+        'indented code inside a list item' => ["- Run:\n\n      a\n\nDone", "- Run:\n\n  ```\n  a\n  ```\n\nDone"],
+        'a fence the docblock never closes' => ["Run:\n```php\na", "Run:\n\n```php\na\n```"],
+        'no text' => ["\n\n", ''],
     ]);
 });
 

@@ -142,7 +142,7 @@ The following tables show all available translations for each message key used t
 {% if method.throws is not empty %}
 #### Throws
 {% for throw in method.throws %}
-- {{ throw.typeDisplay|raw }}{% if throw.description is not empty %} — {{ throw.description|markdown }}{% endif %}
+- {{ throw.typeDisplay|raw }}{% if throw.description is not empty %} — {{ throw.description|markdown|replace({"\n": "\n  "})|raw }}{% endif %}
 
 {% endfor %}
 {% endif %}
